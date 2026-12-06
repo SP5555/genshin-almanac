@@ -22,7 +22,9 @@
 	--line: #6e5a94;
 	--version-title: color-mix(in srgb, var(--five) 58%, white);
 	--version-title-glow: color-mix(in srgb, var(--five) 30%, transparent);
-	--content-max: 1140px;
+	/* 1440 is the usual desktop frame. The column stops there so a 2560px
+	   window gets larger cards, not a line of text stretched across the monitor. */
+	--content-max: 1440px;
 	--content-pad: 20px;
 	/* Card/panel roundedness scale — tweak these to shift the whole site's
 	   vibe at once instead of hunting down every border-radius individually.

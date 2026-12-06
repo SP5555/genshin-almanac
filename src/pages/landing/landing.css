@@ -11,9 +11,8 @@
 }
 .landing-tagline{font-size: 13px; color: var(--text-dim); max-width: 540px; margin: 10px auto 0; line-height: 1.5;}
 
-/* Below 900px this is a no-op (plain column flow, same as before it
-   existed) — the sidebar split only kicks in once there's room for the
-   spotlight carousel and a real sidebar side by side. */
+/* Sidebar starts at 900px. Its top margin matches .spotlight-fivecards,
+   which is what actually gaps the spotlight under the intro. */
 .landing-columns{display: flex; flex-direction: column;}
 @media (min-width: 900px){
 	.landing-columns{flex-direction: row; align-items: flex-start; gap: 28px;}
@@ -21,20 +20,12 @@
 	.landing-sidebar{
 		width: 320px; flex-shrink: 0;
 		display: flex; flex-direction: column; gap: 24px;
-		/* .landing-spotlight itself carries no margin — the gap above its
-		   carousel comes from .spotlight-banner's own margin-top:28px, so
-		   this matches that instead of sitting under the intro. */
 		margin-top: 28px;
 	}
-	/* Cancel the standalone top-margins below (tuned for when these were
-	   full-width page sections) in favor of the sidebar's own gap. */
 	.landing-sidebar .landing-trivia{margin-top: 0;}
 	.landing-sidebar .landing-links{margin-top: 0; grid-template-columns: 1fr;}
-	/* Undoes the 600-899px lone-3rd-card fix below — single column here
-	   means every card is already full-width and alone in its own row, so
-	   there's no orphaned-card problem left to fix; without this override,
-	   the 3rd card (Server Clocks) stayed capped to ~half-width even in
-	   this single-column layout. */
+	/* The 600px lone-third-card cap would leave Server Clocks half width
+	   in this single column. */
 	.landing-sidebar .landing-link-card:nth-child(3){grid-column: auto; justify-self: stretch; max-width: none;}
 }
 
@@ -52,181 +43,77 @@
    one visual language for "this isn't a confirmed live fact" across pages. */
 .landing-spotlight-stale{font-size: 12px; color: var(--chronicled); margin-top: 6px;}
 
-/* ---------- 5-star banner strip — one shared card, not two posters ---------- */
-/* Fandom's "<Name>_Wish.png" splash art (see splashPath() in landing.js) has
-   a real transparent-alpha cutout, which is what makes this layout work:
-   both characters sit directly on one shared glow wash instead of being
-   boxed into their own sub-panels, so they read as one banner rather than
-   two disconnected cards. Glow color per character comes from --el-a/--el-b,
-   set inline in JS (data-driven per element) rather than fixed in CSS. */
-.spotlight-banner{
-	position: relative; z-index: 0; overflow: hidden;
-	width: 100%; max-width: 960px; margin: 28px auto 0;
-	/* Tighter side padding than desktop — on a narrow viewport this is the
-	   difference between the splash art actually filling the available
-	   width or not, since .spotlight-fivecard below is already width:100% of
-	   whatever room this leaves it. */
-	padding: 22px 12px;
-	background-color: var(--glass); border: 1px solid var(--glass-border);
-	border-radius: var(--radius-lg);
-	backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-	box-shadow: 0 14px 40px rgba(0,0,0,0.4);
-	transition: background-color 0.25s, border-color 0.25s;
+/* Two across from 600px. Below that, and for a lone 5-star, each card
+   stays capped so one character doesn't become the whole row. */
+.spotlight-fivecards{
+	display: flex; flex-wrap: wrap; justify-content: center; gap: 16px;
+	margin-top: 28px;
 }
-.spotlight-banner:hover{background-color: var(--glass-hover); border-color: var(--glass-border-hover);}
-@media (min-width: 600px){
-	.spotlight-banner{padding: 22px;}
-}
-/* Corner watermark and glow wash both crossfade between characters via a
-   two-layer A/B pattern: two persistent elements, write the new
-   color/image to whichever is inactive, toggle is-active, let opacity
-   transition. Custom properties (--el-glow/--el-icon) can't be
-   transitioned on their own.
-   z-index:-1/0 need .spotlight-banner's own z-index:0 to stay contained to
-   this card instead of escaping into the page's stacking context.
-   top: alone anchors the box's EDGE, not the icon's visual center — since
-   the box (220-320px) is nearly as tall as the banner itself, that left
-   most of the icon hanging past the middle instead of near the corner. The
-   extra -50% in the transform corrects for the box's own half-height, so
-   the offset below is the icon's actual center distance from the top edge,
-   not the box edge. */
-/* --hover-scale drives both the zoom AND the anchor push together via
-   calc(), rather than two independently-tuned magic numbers that can drift
-   out of sync (they did once already — a translate offset hand-tuned
-   alongside an old scale value got left behind when the scale was retuned
-   smaller, so the push kept its old strength while the zoom nearly
-   vanished). At --hover-scale:1 the extra term is exactly 0, recovering
-   the plain base translate — only the :hover rule below needs to touch
-   anything, just by changing this one number. */
-.spotlight-banner-icon{
-	position: absolute; z-index: -1; pointer-events: none;
-	top: 70px; left: 0;
-	--hover-scale: 1;
-	transform: translate(calc(-40% - (var(--hover-scale) - 1) * 100%), calc(-50% - (var(--hover-scale) - 1) * 100%)) scale(var(--hover-scale));
-	width: 220px; height: 220px;
-	background-repeat: no-repeat; background-position: center; background-size: contain;
-	opacity: 0; transition: opacity 0.4s ease, transform 0.4s ease;
-}
-.spotlight-banner-icon.is-active{opacity: 0.16;}
-/* Second icon at the opposite corner — mirrors the top-left positioning
-   math exactly (bottom/right instead of top/left, transform signs
-   flipped). Tried one big centered icon instead (behind the splash art)
-   but it mostly disappeared under the character art itself, since the
-   pose leaves little empty space in the middle — the corners actually use
-   the negative space the art leaves free. */
-.spotlight-banner-icon.is-bottom-right{
-	top: auto; left: auto; bottom: 70px; right: 0;
-	transform: translate(calc(40% + (var(--hover-scale) - 1) * 100%), calc(50% + (var(--hover-scale) - 1) * 100%)) scale(var(--hover-scale));
-}
-@media (min-width: 600px){
-	.spotlight-banner-icon{width: 320px; height: 320px; top: 90px;}
-	.spotlight-banner-icon.is-bottom-right{top: auto; bottom: 90px;}
-}
-/* Same hover-zoom moment as the splash art, but reads as scaling from the
-   *card's* center rather than the icon's own — since each icon is already
-   positioned via translate() anchoring it near its corner (see above),
-   growing that same translate's magnitude on hover pushes it further from
-   its anchor point exactly as if it were scaling outward from the middle
-   of the card, without actually needing that as a transform-origin. Only
-   this one custom property changes on hover — both icons' transform
-   recomputes from it automatically (see above). */
-.spotlight-banner:hover .spotlight-banner-icon{--hover-scale: 1.1;}
-.spotlight-banner-glow{
-	position: absolute; inset: 0; z-index: 0; pointer-events: none;
-	opacity: 0; transition: opacity 0.4s ease;
-}
-.spotlight-banner-glow.is-active{opacity: 0.55;}
-/* All cards share one grid cell (stacked, not side by side) so only the
-   active one shows at a time — a display:grid with every child on the same
-   row/column sizes itself to the tallest occupant automatically, without
-   needing to measure or guess a fixed height for absolutely-positioned
-   layers. Only one character showing at once means it can render much
-   bigger than the old side-by-side layout allowed. */
-.spotlight-carousel{
-	position: relative; z-index: 1;
-	display: grid; grid-template-columns: 1fr;
-}
-/* Only added when there's more than one card to drag between — a single-
-   5-star phase has no carousel behavior wired up at all (see
-   buildSpotlightBanner's early return in landing.js), so a grab cursor
-   there would advertise an interaction that doesn't exist. */
-.spotlight-carousel.is-interactive{
-	/* pan-y: let vertical page scroll happen natively on touch, while JS
-	   handles horizontal drag/swipe itself instead of the browser treating
-	   it as a scroll gesture. */
-	touch-action: pan-y;
-	cursor: grab;
-	user-select: none;
-}
-.spotlight-carousel.is-interactive.is-dragging{cursor: grabbing;}
-.spotlight-carousel.is-interactive .spotlight-fivecard{cursor: grab;}
-.spotlight-carousel.is-interactive.is-dragging .spotlight-fivecard{cursor: grabbing;}
-/* transform/opacity/filter are ALWAYS driven from JS per frame here (see
-   buildSpotlightBanner in landing.js) — drag, momentum coast, and the
-   settle-to-rest sweep alike — never a CSS transition. No transition
-   property is set on this element at all. */
 .spotlight-fivecard{
-	grid-column: 1; grid-row: 1; justify-self: center;
-	width: 100%; max-width: 680px; padding: 0 6px;
+	position: relative; z-index: 0; isolation: isolate;
+	flex: 1 1 100%;
+	max-width: 640px;
+	margin: 0 auto;
+	--art-pad-top: 14px;
+	--art-pad-bottom: 12px;
+	padding: var(--art-pad-top) 12px var(--art-pad-bottom);
 	display: flex; flex-direction: column; align-items: center;
+	background-color: var(--glass); border: 1px solid rgba(255, 194, 71, 0.45);
+	border-radius: var(--radius-lg);
+	overflow: hidden;
+	backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+	box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38);
+	transition: background-color 0.25s, border-color 0.25s;
 	color: inherit; text-decoration: none;
 	-webkit-user-drag: none;
 }
-.spotlight-fivecard:focus-visible{outline: 2px solid var(--five); outline-offset: 4px;}
-.spotlight-fivecard.is-active{z-index: 1;}
 @media (min-width: 600px){
-	.spotlight-fivecard{padding: 0 16px;}
+	.spotlight-fivecard{
+		flex: 1 1 calc(50% - 8px);
+		max-width: calc(50% - 8px);
+		margin: 0;
+	}
+	.spotlight-fivecard:only-child{
+		flex: 0 1 640px;
+		max-width: 640px;
+		margin: 0 auto;
+	}
 }
-.spotlight-dots{
-	position: relative; z-index: 1;
-	display: flex; justify-content: center; gap: 8px;
-	margin-top: 14px;
+.spotlight-fivecard:hover{background-color: var(--glass-hover); border-color: var(--five);}
+.spotlight-fivecard:focus-visible{outline: 2px solid var(--five); outline-offset: 4px;}
+.spotlight-fivecard.is-spring-draggable{cursor: pointer;}
+.spotlight-fivecard.is-spring-draggable.is-dragging{cursor: grabbing;}
+.spotlight-fivecard::before{
+	content: ""; position: absolute; inset: 0; z-index: -2;
+	background-image: var(--el-icon, none);
+	background-repeat: no-repeat; background-position: center;
+	background-size: 130% 130%;
+	opacity: 0.16; pointer-events: none;
+	transition: transform 0.4s ease;
 }
-.spotlight-dot{
-	width: 8px; height: 8px; padding: 0; border: none; border-radius: 50%;
-	background-color: var(--glass-border-hover); cursor: pointer;
-	transition: background-color 0.25s, transform 0.25s;
+.spotlight-fivecard:hover::before{transform: scale(1.1);}
+.spotlight-fivecard::after{
+	content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+	background: radial-gradient(circle at 50% 100%, var(--el-glow, transparent) 0%, transparent 100%);
+	opacity: 0.55;
 }
-.spotlight-dot:hover{background-color: var(--text-dim);}
-.spotlight-dot.is-active{background-color: var(--five); transform: scale(1.3);}
-/* object-fit (cover or contain) always clips a replaced element's content
-   to its OWN box — no overflow setting on any ancestor can override that,
-   it's just how object-fit works. So to get cover's exact scale/zoom
-   (same as before — several characters' wing/spike tips reach close
-   enough to the source canvas's edge that cropping to fit a 1.3 box was
-   visibly slicing them off flush) WITHOUT the cropping, object-fit can't
-   be used at all here: the wrap below reserves the same height as before
-   (aspect-ratio:1.3, matching what cover used to fill exactly), and the
-   <img> inside is absolutely positioned, sized by height alone (width left
-   to its own natural 2:1 ratio) and centered — since 2:1 is wider than the
-   1.3 box, it bleeds past the sides symmetrically instead of being cropped
-   into it, clipped only if it reaches .spotlight-banner's own edge.
-   Deliberately absolute, not a flex child sized by height:100% — a flex
-   child's percentage height trying to resolve against a purely
-   aspect-ratio-derived container height is circular (the container's
-   "content size" pass sees the img's own huge natural intrinsic size
-   before the aspect-ratio constrains it), which inflated the wrap to the
-   image's raw 1024px height instead of the intended ~498px. An absolutely
-   positioned child is taken out of flow entirely, so it can never feed
-   back into its container's own size — no circularity possible. */
+/* Absolute, not a flex child at height 100%: that inflates an
+   aspect-ratio box to the image's raw height. The img then grows by the
+   card's vertical padding so it meets the card edges; width stays auto. */
 .spotlight-fivecard-img-wrap{
-	width: 100%; aspect-ratio: 1.3 / 1;
+	width: 100%; aspect-ratio: 1 / 1;
 	position: relative;
 }
+.spotlight-fivecard-drag{position: relative; width: 100%; height: 100%; transition: none;}
 .spotlight-fivecard-img{
-	position: absolute; top: 0; left: 50%; transform: translateX(-50%);
-	height: 100%; width: auto; display: block;
+	position: absolute; left: 50%; transform: translateX(-50%);
+	top: calc(-1 * var(--art-pad-top));
+	height: calc(100% + var(--art-pad-top) + var(--art-pad-bottom));
+	width: auto; display: block;
 	filter: drop-shadow(0 10px 18px rgba(0,0,0,0.5));
 	transition: transform 0.35s ease;
 }
-/* Zoom on hover — transform-only (compositor, not layout), and safely
-   clipped by .spotlight-banner's own overflow:hidden the same way the
-   image's normal off-wrap bleed already is, so scaling up never pokes
-   past the card's edge. Each variant's hover rule has to restate its own
-   base translate (centering) alongside the added scale() — a bare
-   `scale(1.08)` here would replace the base transform outright rather
-   than combining with it. */
-.spotlight-banner:hover .spotlight-fivecard-img{transform: translateX(-50%) scale(1.08);}
+.spotlight-fivecard:hover .spotlight-fivecard-img{transform: translateX(-50%) scale(1.08);}
 .spotlight-splash-missing{
 	position: absolute; inset: 0;
 	display: flex; align-items: center; justify-content: center;
@@ -239,34 +126,18 @@
 .spotlight-fourcard .spotlight-splash-missing{
 	font-size: 11.5px; padding: 10px 12px 52px; line-height: 1.45;
 }
+/* Fixed height so a name with no rerun tag stays put. :not(.is-first)
+   keeps this dark pill from beating the gold Release tag (same specificity). */
 .spotlight-fivecard-label{
-	position: relative; z-index: 1;
+	position: absolute; left: 0; right: 0; bottom: 14px; z-index: 1;
+	height: 54px;
 	display: flex; flex-direction: column; align-items: center; gap: 6px;
-	/* -43px, not -22px — the label's own natural height (name + gap + tags),
-	   so the WHOLE label sits inside the image's box instead of just the
-	   name. Previously only the name overlapped and the tag row spilled
-	   ~21px past the image's bottom edge into otherwise-empty space; pulling
-	   the whole label up reclaims that height for the image itself instead
-	   (see .spotlight-fivecard-img's aspect-ratio). */
-	margin-top: -43px;
 }
-/* Overlapping the art on purpose — reads as a poster title instead of a
-   caption. The shadow (not a background box) is what keeps it legible
-   against whatever's directly behind it, since that varies by character. */
 .spotlight-fivecard-name{
-	font-size: 17px; font-weight: bold; color: var(--text);
+	font-size: 22px; font-weight: bold; color: var(--text); text-align: center;
 	text-shadow: 0 2px 6px rgba(0,0,0,0.85), 0 0 16px rgba(0,0,0,0.6);
 }
 .spotlight-fivecard-tags{display: flex; align-items: center; gap: 8px;}
-/* .rerun-tag/.rate-down-tag's shared defaults (in style.css) are tuned for
-   sitting on the Timeline's flat glass card background — a faint
-   rgba(255,255,255,0.08) pill with dim text reads fine there, but
-   disappears against busy/bright splash art here. is-first ("Release")
-   already has a solid --five background so it's excluded — :not(.is-first)
-   isn't optional here: .rerun-tag and .rerun-tag.is-first both carry the
-   same 2-class specificity as this selector, so without it this rule loads
-   after style.css's and silently wins the tie, wiping out the gold
-   "Release" styling too. */
 .spotlight-fivecard-tags .rerun-tag:not(.is-first){
 	background-color: rgba(10,10,16,0.6); color: var(--text);
 	backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
@@ -276,34 +147,20 @@
 	backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
 }
 
-/* ---------- 4-star mini cards — same card language as the banner above ---------- */
+/* A lone wrapped card would flex-grow to the full row and look twice as
+   big. max-width matches the two-per-row size; from 600px, three fit. */
 .spotlight-fourcards{
 	display: flex; flex-wrap: wrap; gap: 12px;
 	margin-top: 12px;
 }
-/* Fluid, not fixed-width — fills the same width as the 5-star banner above
-   it. flex-basis:45% is what produces the mobile fallback: two cards fit a
-   row (each grown to ~50% by flex-grow), a third has no room left and
-   wraps alone — where flex-grow:1 with no sibling on that row then
-   stretches it to the full row width for free, no nth-child centering
-   hack needed. At >=600px, flex-basis:0 instead means three equal thirds
-   spanning the full row, matching how every other breakpoint on this page
-   already treats 600px as "no longer cramped mobile." */
-/* max-width (not just flex-basis) is what keeps a lone wrapped card from
-   blowing up: without it, a third card alone on its own row has nothing to
-   share the row with, so flex-grow stretches it to 100% — doubling its
-   width, and with it the aspect-ratio:1/1 image wrap's size, making that
-   one card's art visibly bigger than its siblings'. calc(50% - 6px)
-   matches exactly what a card grows to when there ARE two per row (100%
-   split by two, minus half the 12px gap), so a lone card ends up the same
-   size either way; margin:0 auto then centers it in the freed-up space
-   instead of leaving it flush left with dead space beside it. */
 .spotlight-fourcard{
 	position: relative; z-index: 0; isolation: isolate;
 	flex: 1 1 45%;
 	max-width: calc(50% - 6px);
 	margin: 0 auto;
-	padding: 10px 8px;
+	--art-pad-top: 10px;
+	--art-pad-bottom: 10px;
+	padding: var(--art-pad-top) 8px var(--art-pad-bottom);
 	display: flex; flex-direction: column; align-items: center;
 	background-color: var(--glass); border: 1px solid var(--glass-border);
 	border-radius: var(--radius-md);
@@ -318,101 +175,42 @@
 }
 .spotlight-fourcard:hover{background-color: var(--glass-hover); border-color: var(--glass-border-hover);}
 .spotlight-fourcard:focus-visible{outline: 2px solid var(--four); outline-offset: 3px;}
-/* Spring-drag is mouse-only; the card is a Timeline link. Pointer at rest,
-   grabbing only while the toy is actually pulled. */
 .spotlight-fourcard.is-spring-draggable{cursor: pointer;}
 .spotlight-fourcard.is-spring-draggable.is-dragging{cursor: grabbing;}
-/* Dedicated layer for the watermark so it can use real CSS opacity — a
-   z-index below the card's own painted background/border (see z-index:0 +
-   position:relative above, which contains this to just this card) but above
-   nothing else, so it never competes with the splash art/name in front of
-   it. Kept exactly as its own faint background layer (not folded into an
-   explicit badge) to stay coherent with the 5-star banner's own
-   corner-icon watermark. */
 .spotlight-fourcard::before{
 	content: ""; position: absolute; inset: 0; z-index: -2;
 	background-image: var(--el-icon, none);
 	background-repeat: no-repeat; background-position: center;
-	/* Percentage, not a fixed pixel size — the card itself is fluid now
-	   (see .spotlight-fourcard's flex-basis above), so a fixed size would
-	   look proportionally tiny on a wide card and oversized on a narrow one. */
 	background-size: 130% 130%;
 	opacity: 0.16; pointer-events: none;
 	transition: transform 0.4s ease;
 }
-/* Same hover-zoom as the banner's corner icons, but this one's already
-   centered via inset:0 — its own transform-origin already matches the
-   card's center, so a plain scale() (no translate trick needed) reads the
-   same way. */
 .spotlight-fourcard:hover::before{transform: scale(1.15);}
-/* Same idea as .spotlight-banner-glow, one color instead of two — sits
-   above the icon watermark but below the splash art/name, same layering
-   order as the banner (icon, then glow, then content). */
 .spotlight-fourcard::after{
 	content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
 	background: radial-gradient(circle at 50% 100%, var(--el-glow, transparent) 0%, transparent 100%);
 	opacity: 0.5;
 }
-/* Same crop-avoiding technique as .spotlight-fivecard-img-wrap/-img (see that
-   comment for the full reasoning) — same 1.3:1 ratio for visual
-   consistency with the banner above, just at a much smaller absolute
-   size. No separate overflow:hidden needed here — .spotlight-fourcard
-   already clips via its own overflow:hidden above. */
 .spotlight-fourcard-img-wrap{width: 100%; aspect-ratio: 1 / 1; position: relative;}
-/* attachSpringDrag() (landing.js) drives this element's transform every
-   frame, both mid-drag and during the spring-back — it must never carry a
-   CSS transition (see that function's contract comment for why an earlier
-   save/restore-the-transition approach on a single shared element was
-   buggy: re-grabbing before the spring settled could permanently wipe the
-   restored transition). position:relative so it's the containing block
-   .spotlight-fourcard-img positions itself against, regardless of whether
-   JS has applied a transform yet. */
 .spotlight-fourcard-drag{position: relative; width: 100%; height: 100%; transition: none;}
 .spotlight-fourcard-img{
-	position: absolute; top: 0; left: 50%; transform: translateX(-50%);
-	height: 100%; width: auto; display: block;
+	position: absolute; left: 50%; transform: translateX(-50%);
+	top: calc(-1 * var(--art-pad-top));
+	height: calc(100% + var(--art-pad-top) + var(--art-pad-bottom));
+	width: auto; display: block;
 	filter: drop-shadow(0 4px 8px rgba(0,0,0,0.4));
 	transition: transform 0.35s ease;
 }
-/* Same hover-zoom treatment as .spotlight-fivecard-img — see that comment
-   for the full reasoning. .spotlight-fourcard already clips via its own
-   overflow:hidden. Safe to transition here (unlike the drag layer above)
-   since nothing else ever writes to this element's transform. */
 .spotlight-fourcard:hover .spotlight-fourcard-img{transform: translateX(-50%) scale(1.08);}
-/* Absolutely positioned against .spotlight-fourcard (its nearest
-   position:relative ancestor), not a negative margin-top like
-   .spotlight-fivecard-label — a fixed negative margin only overlaps
-   correctly if the label is always the same height, which breaks the
-   moment a character has no tag at all (preexisting characters skip the
-   rerun-tag entirely, e.g. Sucrose): the label shrinks to just the name,
-   the same fixed -37px over-pulls it, and the flex column's total height
-   drops with it — visibly shrinking that one card and clipping the bottom
-   of its art. Taking the label out of flow entirely sizes the card off
-   the image wrap alone, so it's identical across every card regardless of
-   whether that character's label has a tag under the name or not. */
-/* Fixed height (not auto), matching the name+gap+tag content height —
-   otherwise a tagless label (preexisting characters skip the rerun-tag,
-   e.g. Sucrose) shrinks to just the name's own height, and since the box
-   is still bottom-anchored, that name ends up sitting lower than a name
-   that has a tag underneath it. Forcing the box to always be as tall as
-   the tag case means the name lands at the same top-of-box position
-   (default flex justify-content:flex-start) whether or not a tag follows
-   it — the empty space from a missing tag just stays inside the box. */
 .spotlight-fourcard-label{
 	position: absolute; left: 0; right: 0; bottom: 8px; z-index: 1;
 	height: 37px;
 	display: flex; flex-direction: column; align-items: center; gap: 4px;
 }
-/* Text-shadow instead of a background box, same as .spotlight-fivecard-name —
-   stays legible against whatever's directly behind it without hiding the art. */
 .spotlight-fourcard-name{
 	font-size: 14px; font-weight: bold; color: var(--text); text-align: center;
 	text-shadow: 0 2px 6px rgba(0,0,0,0.85), 0 0 16px rgba(0,0,0,0.6);
 }
-/* Same reasoning as .spotlight-fivecard-tags: the shared rerun-tag styling
-   (style.css) is tuned for the Timeline's flat glass cards and disappears
-   against art — same dark-pill override as the fivecard tags. is-first
-   ("Release") already has a solid --five background so it's excluded. */
 .spotlight-fourcard-label .rerun-tag:not(.is-first){
 	background-color: rgba(10,10,16,0.6); color: var(--text);
 	backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
