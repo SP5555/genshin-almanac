@@ -1,26 +1,12 @@
 import "../../shared/chrome.js";
+import { loadJSON } from "../../shared/data.js";
 import { previewNow, LIVE_WINDOW_DAYS, nextVersionUpdate } from "../../shared/dates.js";
+import { joinNames } from "../../shared/dom.js";
+import { SERVERS, RESET_LOCAL_HOUR, serverResets } from "../../shared/server-resets.js";
 
-const SERVERS = [
-	{ name: "America", offset: -5 },
-	{ name: "Europe", offset: 1 },
-	{ name: "Asia", offset: 8 },
-	{ name: "TW, HK, MO", offset: 8 },
-];
-const RESET_LOCAL_HOUR = 4;
-const DAY_MS = 86400000;
-const RING_CIRCUMFERENCE = 2 * Math.PI * 52;
-
-function nextServerReset(offsetHours, now) {
-	let serverNowMs = now.getTime() + offsetHours * 3600000;
-	let serverNow = new Date(serverNowMs);
-	let resetLocal = new Date(Date.UTC(
-		serverNow.getUTCFullYear(), serverNow.getUTCMonth(), serverNow.getUTCDate(),
-		RESET_LOCAL_HOUR, 0, 0, 0
-	));
-	if (resetLocal.getTime() <= serverNowMs) resetLocal.setUTCDate(resetLocal.getUTCDate() + 1);
-	return new Date(resetLocal.getTime() - offsetHours * 3600000);
-}
+const MINUTE_MS = 60000;
+const DAY_MS = 24 * 60 * MINUTE_MS;
+const resetTimeFormat = new Intl.DateTimeFormat(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" });
 
 // Monday-first. Deliberately *not* using --four/--five here — those are the
 // site's star-rarity colors elsewhere, and no weekday actually outranks
@@ -92,55 +78,136 @@ function readoutHtml() {
 }
 
 function buildClockCard(server) {
-	let card = document.createElement("div");
+	let card = document.createElement("article");
 	card.className = "clock-card";
 	card.innerHTML = `
-		<div class="clock-ring-wrap">
-			<svg class="clock-ring" viewBox="0 0 120 120">
-				<circle class="clock-ring-track" cx="60" cy="60" r="52"></circle>
-				<circle class="clock-ring-progress" cx="60" cy="60" r="52"
-					stroke-dasharray="${RING_CIRCUMFERENCE}" stroke-dashoffset="${RING_CIRCUMFERENCE}"></circle>
-			</svg>
+		<div class="clock-card-header">
+			<h3 class="clock-server-name">${server.name}</h3>
+			<p class="clock-server-offset">UTC${server.offset < 0 ? "−" : "+"}${Math.abs(server.offset)}</p>
 		</div>
+		<p class="clock-next-label" data-role="next" hidden>Next to reset</p>
 		${readoutHtml()}
+		<p class="clock-local-time" data-role="local-time"></p>
 		<div class="clock-weekstrip" data-role="weekstrip">
 			${WEEKDAY_STRIP.map(d => `
 				<span class="clock-weekday-letter" style="--letter-color: ${d.color}" title="${d.name}">${d.letter}</span>
 			`).join("")}
 		</div>
-		<div class="clock-server-name">${server.name}</div>
-		<div class="clock-local-time" data-role="local-time"></div>
 	`;
 	return card;
 }
 
-function updateClockCard(server, el, now, { animateRing = true } = {}) {
-	let reset = nextServerReset(server.offset, now);
-	let remaining = reset.getTime() - now.getTime();
-	if (animateRing) {
-		// The ring shows elapsed time since the last reset, not remaining time
-		// — nearly empty right after reset, nearly full right before the next
-		// one — filling in from the 12-o'clock position clockwise, like a
-		// normal clock hand (confirmed empirically; the "1 - fraction" here
-		// looks backwards at a glance but fraction is remaining-time-based,
-		// so this correctly maps remaining≈1 (just reset) to dashoffset≈C
-		// (hidden) and remaining≈0 (about to reset) to dashoffset≈0 (full)).
-		let fraction = remaining / DAY_MS;
-		el.querySelector(".clock-ring-progress").style.strokeDashoffset =
-			String(RING_CIRCUMFERENCE * fraction);
+function dayNightStops(now) {
+	let color = hour => hour >= 6 && hour < 18 ? "var(--reset-day)" : "var(--reset-night)";
+	let stops = [`${color(now.getHours())} 0%`];
+	for (let day of [0, 1]) {
+		for (let hour of [6, 18]) {
+			let boundary = new Date(now);
+			boundary.setDate(boundary.getDate() + day);
+			boundary.setHours(hour, 0, 0, 0);
+			let fraction = (boundary - now) / DAY_MS;
+			if (fraction <= 0 || fraction >= 1) continue;
+			let position = `${fraction * 100}%`;
+			stops.push(`${color(hour - 1)} ${position}`, `${color(hour)} ${position}`);
+		}
 	}
-	writeDuration(el.querySelector('[data-role="countdown"]'), remaining);
-	let todayIdx = serverWeekdayIndex(server.offset, now);
-	el.querySelectorAll('[data-role="weekstrip"] .clock-weekday-letter').forEach((letterEl, i) => {
-		letterEl.classList.toggle("is-today", i === todayIdx);
+	return stops.join(", ");
+}
+
+let hourMarkMinute;
+let hourMarks = [];
+
+function renderHourMarks(now) {
+	let minute = Math.floor(now.getTime() / MINUTE_MS);
+	if (minute !== hourMarkMinute) {
+		hourMarkMinute = minute;
+		let rail = document.getElementById("resetHours");
+		let times = [];
+		// Walk elapsed minutes so skipped or repeated local hours follow
+		// the visitor's actual clock, including half-hour offset changes.
+		for (let step = 1; step <= DAY_MS / MINUTE_MS; step++) {
+			let time = new Date((minute + step) * MINUTE_MS);
+			if (time.getMinutes() === 0) times.push(time);
+		}
+		if (times[0]?.getTime() !== hourMarks[0]?.time.getTime() ||
+			times.at(-1)?.getTime() !== hourMarks.at(-1)?.time.getTime()) {
+			hourMarks = times.map(time => {
+				let mark = document.createElement("span");
+				mark.className = "reset-hour-mark";
+				mark.classList.toggle("is-major", time.getHours() % 6 === 0);
+				return { time, mark };
+			});
+			rail.replaceChildren(...hourMarks.map(({ mark }) => mark));
+		}
+	}
+	for (let { time, mark } of hourMarks) {
+		mark.style.setProperty("--position", `${(time - now) / DAY_MS * 100}%`);
+	}
+}
+
+function renderResetTimeline(resets, now) {
+	let events = document.getElementById("resetEvents");
+	let groups = new Map();
+	for (let { server, time, isNext } of resets) {
+		let key = time.getTime();
+		if (!groups.has(key)) groups.set(key, { time, isNext, names: [] });
+		groups.get(key).names.push(server.name);
+	}
+
+	let groupsInOrder = [...groups.values()].sort((a, b) => a.time - b.time);
+	let key = groupsInOrder.map(({ time }) => time.getTime()).join(",");
+	if (events.dataset.resetTimes !== key) {
+		events.replaceChildren(...groupsInOrder.map(buildResetMarker));
+		events.dataset.resetTimes = key;
+	}
+	groupsInOrder.forEach(({ time }, index) => {
+		events.children[index].style.setProperty("--position", `${(time - now) / DAY_MS * 100}%`);
 	});
-	el.querySelector('[data-role="local-time"]').textContent =
-		`Resets ${reset.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} your time`;
+	document.getElementById("resetBand").style.setProperty("--day-night", dayNightStops(now));
+}
+
+function buildResetMarker({ time, isNext, names }) {
+	let event = document.createElement("div");
+	event.className = "reset-event";
+	event.classList.toggle("is-next-reset", isNext);
+
+	let label = document.createElement("div");
+	label.className = "reset-event-label";
+	let name = document.createElement("strong");
+	name.textContent = joinNames(names);
+	let clock = document.createElement("time");
+	clock.dateTime = time.toISOString();
+	clock.textContent = resetTimeFormat.format(time);
+	label.append(name, clock);
+	event.appendChild(label);
+	return event;
 }
 
 function tickDailyClocks(cards) {
 	let now = previewNow();
-	cards.forEach(({ server, el }) => updateClockCard(server, el, now));
+	let resets = serverResets(now);
+	renderResetTimeline(resets, now);
+	renderHourMarks(now);
+	let next = resets.filter(reset => reset.isNext);
+	let nextName = next.map(reset => reset.server.name).join(" / ");
+	let nextTime = resetTimeFormat.format(next[0].time);
+	document.getElementById("clocksNextReset").textContent = `Next reset · ${nextName} · ${nextTime}`;
+
+	cards.forEach(({ server, el }, index) => {
+		let { time: reset, isNext } = resets[index];
+		let remaining = reset.getTime() - now.getTime();
+		writeDuration(el.querySelector('[data-role="countdown"]'), remaining);
+
+		el.classList.toggle("is-next-reset", isNext);
+		el.querySelector('[data-role="next"]').hidden = !isNext;
+
+		let todayIdx = serverWeekdayIndex(server.offset, now);
+		el.querySelectorAll(".clock-weekday-letter").forEach((letter, i) => {
+			letter.classList.toggle("is-today", i === todayIdx);
+		});
+		el.querySelector('[data-role="local-time"]').textContent =
+			`Resets ${resetTimeFormat.format(reset)}`;
+	});
 }
 
 // "PDT (UTC-7)" style label for the viewer's own detected time zone. The
@@ -165,119 +232,86 @@ function showTimezoneNote() {
 	let long = new Intl.DateTimeFormat("en-US", { timeZoneName: "long" })
 		.formatToParts(now).find(p => p.type === "timeZoneName")?.value || "";
 	let note = document.getElementById("clocksTzNote");
-	note.innerHTML = `Detected your time zone as <strong title="${long}">${detectTimezoneLabel()}</strong>.`;
+	note.innerHTML = `Your time zone <strong title="${long}">${detectTimezoneLabel()}</strong>`;
 }
 
 function buildDailyClocks() {
 	let grid = document.getElementById("dailyClockGrid");
-	let now = previewNow();
-	let reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 	let cards = SERVERS.map(server => {
 		let el = buildClockCard(server);
 		grid.appendChild(el);
-		// Rings start empty (see stroke-dashoffset above) and fill in to their real
-		// progress once the card has finished fading into view, rather than jumping
-		// straight to the correct value before the browser ever paints the empty
-		// state — reduced motion skips the wait since the fade-in animation (whose
-		// end normally triggers this) doesn't run in that case either.
-		updateClockCard(server, el, now, { animateRing: reduceMotion });
-		if (!reduceMotion) {
-			el.addEventListener("animationend", () => updateClockCard(server, el, previewNow()), { once: true });
-		}
 		return { server, el };
 	});
+	tickDailyClocks(cards);
 	setInterval(() => tickDailyClocks(cards), 1000);
 }
 
 function buildUpdateCard(data) {
-	let nowMs = previewNow().getTime();
-	let { lastEntry, liveEntry, isUpcoming, targetMs, liveAnchorMs } = nextVersionUpdate(data, nowMs);
-	let target = new Date(targetMs);
+	if (!data.length) throw new Error("No version data available");
 
-	let [liveY, liveM, liveD] = liveEntry.date.split("-").map(Number);
-	let liveLabel = new Date(Date.UTC(liveY, liveM - 1, liveD))
-		.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
-	let targetLabel = target.toLocaleString(undefined, {
-		year: "numeric", month: "long", day: "numeric", hour: "numeric", minute: "2-digit",
-	});
-
-	let confirmedDesc = `
-		<strong>${liveEntry.version}</strong> (launched <strong>${liveLabel}</strong>) is the newest live
-		version. <strong>${lastEntry.version}</strong> is confirmed for <strong>${targetLabel}</strong> your
-		time — maintenance always starts at the same real-world moment for all four servers at once (06:00
-		China Standard Time), which is why there's one clock here, not four.
-	`;
-	let estimateDesc = `
-		Version <strong>${liveEntry.version}</strong> launched <strong>${liveLabel}</strong>, and updates land
-		roughly every <strong>${LIVE_WINDOW_DAYS} days</strong> — so the next one is expected around
-		<strong>${targetLabel}</strong> your time. Maintenance always starts at the same real-world moment
-		for all four servers at once (06:00 China Standard Time), which is why there's one clock here, not
-		four. This cadence has only ever shifted once in the game's history (a 2022 delay, recovered over the
-		following few patches), so treat this as a strong guide — just not a guarantee.
-	`;
-	let overdueDesc = `
-		This estimate has passed — <strong>${liveEntry.version}</strong> (launched <strong>${liveLabel}</strong>) is
-		still the newest version showing here. The next one is either running a little later than usual, or
-		it's already out and this page just hasn't caught up yet — check back soon.
-	`;
-
-	let card = document.getElementById("updateCard");
-	card.classList.toggle("is-confirmed", isUpcoming);
-	card.innerHTML = `
-		<div class="update-main">
-			<span class="update-badge" data-role="badge">${isUpcoming ? "Confirmed" : "Estimated"}</span>
-			<div class="update-countdown">
-				<span class="update-countdown-prefix" data-role="prefix" hidden>Overdue by</span>
-				<span class="dur" data-role="countdown">${durPartHtml("d", "0", { optional: true, label: "days" })}${durPartHtml("h", "00", { label: "hrs" })}${durPartHtml("m", "00", { label: "min" })}${durPartHtml("s", "00", { label: "sec" })}</span>
-			</div>
-			<p class="update-desc" data-role="desc">${isUpcoming ? confirmedDesc : ""}</p>
+	let content = document.getElementById("updateCard");
+	let card = content.closest(".update-card");
+	content.innerHTML = `
+		<div class="update-meta">
+			<span class="update-badge" data-role="badge"></span>
+			<time class="update-target" data-role="target"></time>
 		</div>
-		<div class="update-bar-wrap">
-			<div class="update-bar-track"><div class="update-bar-fill" data-role="bar"></div></div>
-			<div class="update-bar-label">
-				<span>${liveEntry.version}</span><span>${isUpcoming ? lastEntry.version : "next update (est.)"}</span>
-			</div>
+		<p class="update-countdown-prefix" data-role="prefix" hidden>Overdue by</p>
+		<div class="dur update-countdown" data-role="countdown">${durPartHtml("d", "0", { optional: true, label: "days" })}${durPartHtml("h", "00", { label: "hrs" })}${durPartHtml("m", "00", { label: "min" })}${durPartHtml("s", "00", { label: "sec" })}</div>
+		<div class="update-bar-track" aria-hidden="true"><div class="update-bar-fill" data-role="bar"></div></div>
+		<div class="update-bar-label">
+			<span data-role="version-start"></span><span data-role="version-end"></span>
 		</div>
+		<p class="update-desc" data-role="desc"></p>
 	`;
-	let badgeEl = card.querySelector('[data-role="badge"]');
-	let descEl = card.querySelector('[data-role="desc"]');
-	let wasOverdue = null;
-	function tick({ animateBar = true } = {}) {
-		let now = previewNow();
-		let { isOverdue, targetMs: tMs, liveAnchorMs: aMs } = nextVersionUpdate(data, now.getTime());
-		if (!isUpcoming && isOverdue !== wasOverdue) {
+	let badge = content.querySelector('[data-role="badge"]');
+	let date = content.querySelector('[data-role="target"]');
+	let prefix = content.querySelector('[data-role="prefix"]');
+	let countdown = content.querySelector('[data-role="countdown"]');
+	let bar = content.querySelector('[data-role="bar"]');
+	let start = content.querySelector('[data-role="version-start"]');
+	let end = content.querySelector('[data-role="version-end"]');
+	let desc = content.querySelector('[data-role="desc"]');
+	let previousTarget = null;
+	let previousStatus = null;
+
+	function tick() {
+		let nowMs = previewNow().getTime();
+		let { lastEntry, liveEntry, isUpcoming, isOverdue, targetMs, liveAnchorMs } = nextVersionUpdate(data, nowMs);
+		let status = isUpcoming ? "Confirmed" : isOverdue ? "Overdue" : "Estimated";
+		if (targetMs !== previousTarget || status !== previousStatus) {
+			let target = new Date(targetMs);
+			card.classList.toggle("is-confirmed", isUpcoming);
 			card.classList.toggle("is-overdue", isOverdue);
-			badgeEl.textContent = isOverdue ? "Overdue" : "Estimated";
-			descEl.innerHTML = isOverdue ? overdueDesc : estimateDesc;
-			wasOverdue = isOverdue;
+			badge.textContent = status;
+			date.dateTime = target.toISOString();
+			date.textContent = target.toLocaleString(undefined, {
+				month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit",
+			});
+			prefix.hidden = !isOverdue;
+			start.textContent = liveAnchorMs < targetMs ? liveEntry.label || `Version ${liveEntry.version}` : "";
+			end.textContent = isUpcoming ? lastEntry.label || `Version ${lastEntry.version}` : "Next update";
+			desc.textContent = isUpcoming ? "Maintenance starts simultaneously on all four servers."
+				: isOverdue ? "The estimated date has passed. The next launch date is pending."
+				: `Estimated from the last launch using the usual ${LIVE_WINDOW_DAYS}-day cycle.`;
+			previousTarget = targetMs;
+			previousStatus = status;
 		}
-		card.querySelector('[data-role="prefix"]').hidden = !isOverdue;
-		writeDuration(
-			card.querySelector('[data-role="countdown"]'),
-			isOverdue ? now.getTime() - tMs : tMs - now.getTime(),
-			{ withDays: true }
-		);
-		if (animateBar) {
-			let fraction = Math.min(1, Math.max(0, (now.getTime() - aMs) / (tMs - aMs)));
-			card.querySelector('[data-role="bar"]').style.width = `${fraction * 100}%`;
-		}
+		writeDuration(countdown, isOverdue ? nowMs - targetMs : targetMs - nowMs, { withDays: true });
+		let cycle = targetMs - liveAnchorMs;
+		let fraction = cycle > 0 ? Math.min(1, Math.max(0, (nowMs - liveAnchorMs) / cycle)) : 0;
+		bar.style.transform = `scaleX(${fraction})`;
 	}
-	// Same reasoning as the daily-reset rings: start the bar at 0% (see CSS) and
-	// only fill it in once the card has actually faded into view, so there's a
-	// real "before" state for the transition to animate from.
-	let reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-	tick({ animateBar: reduceMotion });
-	if (!reduceMotion) card.addEventListener("animationend", () => tick(), { once: true });
-	setInterval(() => tick(), 1000);
+
+	tick();
+	setInterval(tick, 1000);
 }
 
 async function bootstrapClocks() {
 	showTimezoneNote();
 	buildDailyClocks();
 	try {
-		let res = await fetch("data/versions.json");
-		if (!res.ok) throw new Error(`Failed to load versions.json: ${res.status}`);
-		let data = await res.json();
+		let data = await loadJSON("data/versions.json");
 		buildUpdateCard(data);
 	} catch (err) {
 		console.error(err);

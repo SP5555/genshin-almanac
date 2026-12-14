@@ -1,20 +1,22 @@
 import "../../shared/chrome.js";
-import { faceImg, formatDate, onDelegatedActivate } from "../../shared/dom.js";
-import { getPhaseStartDate, previewNow, liveBannerState } from "../../shared/dates.js";
-import { buildCharacterHeader } from "../../shared/glow.js";
-import { initPanelGrabberDrag } from "../../shared/panel.js";
+import { faceImg, formatDate, onDelegatedActivate, namecardPath } from "../../shared/dom.js";
+import { previewNow, liveBannerState } from "../../shared/dates.js";
+import { buildCharacterDetails } from "../../shared/character-details.js";
+import { loadJSON } from "../../shared/data.js";
+import { createDetailDialog, initPanelGrabberDrag } from "../../shared/panel.js";
 import { initCharSearch } from "../../shared/search.js";
-import { buildAppearanceRow } from "../../shared/appearance-row.js";
 import { unpackCharacters, titlesFromVersions } from "../../shared/characters.js";
-import { isFullRoster, listedNames } from "../../shared/roster.js";
+import { buildBannerHistory } from "../../shared/banner-history.js";
 import { smoothScrollToEl } from "../../shared/scroll.js";
+
+const detailDialog = createDetailDialog(document.getElementById("detailPanel"), document.getElementById("detailPanelBackdrop"));
 
 var characterIndex = {};
 var characterNotes = {};
-var phaseNotes = {};
+let bannersByVersion;
+let appearanceDateRange;
 var versionMeta = {};
 var versionTitles = {};
-var characterElements = {};
 var characterAliases = {};
 
 function groupByMajor(data) {
@@ -32,21 +34,24 @@ function groupByMajor(data) {
 	return groups;
 }
 
-function normalizeChar(name) {
-	let notes = characterNotes[name] || {};
-	return { name, rateDown: !!notes.rateDown, preexisting: !!notes.preexisting };
-}
-
-function buildNode(version, phaseLabel, phase, charCount, isFiller, variant, date) {
+function buildNode(banner) {
+	let { version, phaseLabel, roster, isFiller, variant, five, four, allFour, fourStarCount } = banner;
 	let card = document.createElement("div");
 	card.className = "trail-node phase-card" + (isFiller ? " is-filler" : "") + (variant ? ` is-${variant}` : "");
 	card.dataset.version = version;
 	card.dataset.phaseLabel = phaseLabel;
 
-	let badge = document.createElement("div");
-	badge.className = "phase-tag";
-	badge.textContent = phaseLabel;
+	let badge = document.createElement(variant === "lightrace" ? "h4" : "div");
+	badge.className = variant === "lightrace" ? "timeline-collection-title" : "phase-tag";
+	badge.textContent = variant === "chronicled" ? "Chronicled Wish" : phaseLabel;
 	card.appendChild(badge);
+
+	if (variant === "chronicled") {
+		let theme = document.createElement("h4");
+		theme.className = "timeline-collection-title";
+		theme.textContent = roster.theme;
+		card.appendChild(theme);
+	}
 
 	let body = document.createElement("div");
 	body.className = "phase-card-body";
@@ -54,17 +59,7 @@ function buildNode(version, phaseLabel, phase, charCount, isFiller, variant, dat
 	let fiveGroup = document.createElement("div");
 	fiveGroup.className = "phase-five-group";
 	let fiveUnits = [];
-	let fives = listedNames(phase["5"]);
-	for (let i = 0; i < fives.length; i++) {
-		let { name: character, rateDown, preexisting } = normalizeChar(fives[i]);
-		charCount[character] = (charCount[character] || 0) + 1;
-		let count = charCount[character];
-
-		let isRelease = !preexisting && count === 1;
-		(characterIndex[character] = characterIndex[character] || []).push({
-			version, phaseLabel, rarity: "5", isRelease, rerun: count - 1, rateDown, preexisting, isFiller, variant, date
-		});
-
+	for (let { name: character, rateDown, preexisting, isRelease, rerun } of five) {
 		let unit = document.createElement("div");
 		unit.className = "phase-five-unit char-trigger";
 		unit.tabIndex = 0;
@@ -75,6 +70,13 @@ function buildNode(version, phaseLabel, phase, charCount, isFiller, variant, dat
 		avatarWrap.className = "avatar-wrap avatar-wrap-lg" + (isRelease ? " is-release" : "");
 		avatarWrap.appendChild(faceImg(character, "phase-face-lg" + (isRelease ? " is-release" : "")));
 		unit.appendChild(avatarWrap);
+		let namecard = document.createElement("img");
+		namecard.className = "timeline-namecard";
+		namecard.alt = "";
+		namecard.loading = "lazy";
+		namecard.decoding = "async";
+		namecard.src = namecardPath(character);
+		unit.appendChild(namecard);
 
 		let text = document.createElement("div");
 		text.className = "phase-five-text";
@@ -84,8 +86,8 @@ function buildNode(version, phaseLabel, phase, charCount, isFiller, variant, dat
 		text.appendChild(name);
 		if (!preexisting) {
 			let tag = document.createElement("span");
-			tag.className = "rerun-tag" + (count === 1 ? " is-first" : "");
-			tag.textContent = count === 1 ? "Release" : `Rerun ${count - 1}`;
+			tag.className = "rerun-tag" + (isRelease ? " is-first" : "");
+			tag.textContent = isRelease ? "Release" : `Rerun ${rerun}`;
 			text.appendChild(tag);
 		}
 		if (rateDown) {
@@ -103,29 +105,15 @@ function buildNode(version, phaseLabel, phase, charCount, isFiller, variant, dat
 	fiveUnits.forEach(u => fiveGroup.appendChild(u));
 	body.appendChild(fiveGroup);
 
-	let fours = listedNames(phase["4"]);
-	if (isFullRoster(phase["4"])) {
-		// "*" = the full roster of this rarity released so far, not a
-		// name list. Rendering that many icons isn't viable, and a
-		// hand-maintained list would only grow, so the count is derived
-		// from characterIndex (everyone who has appeared at this rarity
-		// by this point in the timeline).
+	if (allFour) {
 		let divider = document.createElement("div");
 		divider.className = "phase-divider";
 		body.appendChild(divider);
-
-		let fourStarCount = Object.keys(characterIndex).filter(n => characterIndex[n][0].rarity === "4").length;
 		let summary = document.createElement("div");
 		summary.className = "phase-four-summary";
-		// A literal <br> at a fixed clause break (rather than relying on
-		// max-width to wrap wherever it lands) is what lets the box's CSS
-		// width:fit-content hug the longer of the two actual lines — a
-		// width/max-width alone always resolves to the constraint itself once
-		// content forces a wrap, not the narrower width the wrapped text
-		// actually rendered at.
-		summary.append("Every 4-star character", document.createElement("br"), `released so far (${fourStarCount})`);
+		summary.textContent = `Every 4-star character released so far (${fourStarCount})`;
 		body.appendChild(summary);
-	} else if (fours && fours.length > 0) {
+	} else if (four.length > 0) {
 		let divider = document.createElement("div");
 		divider.className = "phase-divider";
 		body.appendChild(divider);
@@ -133,16 +121,7 @@ function buildNode(version, phaseLabel, phase, charCount, isFiller, variant, dat
 		let fourGroup = document.createElement("div");
 		fourGroup.className = "phase-four-group";
 		let fourUnits = [];
-		for (let i = 0; i < fours.length; i++) {
-			let { name: character, rateDown: fourRateDown, preexisting: fourPreexisting } = normalizeChar(fours[i]);
-			charCount[character] = (charCount[character] || 0) + 1;
-			let fourCount = charCount[character];
-			let isFourRelease = !fourPreexisting && fourCount === 1;
-			(characterIndex[character] = characterIndex[character] || []).push({
-				version, phaseLabel, rarity: "4", isRelease: isFourRelease, rerun: fourCount - 1,
-				rateDown: fourRateDown, preexisting: fourPreexisting, isFiller, variant, date
-			});
-
+		for (let { name: character, isRelease: isFourRelease } of four) {
 			let row = document.createElement("div");
 			row.className = "phase-four-unit char-trigger";
 			row.tabIndex = 0;
@@ -160,18 +139,7 @@ function buildNode(version, phaseLabel, phase, charCount, isFiller, variant, dat
 			fourUnits.push(row);
 		}
 
-		if (variant === "chronicled") {
-			let half = Math.ceil(fourUnits.length / 2);
-			[fourUnits.slice(0, half), fourUnits.slice(half)].forEach(colUnits => {
-				if (colUnits.length === 0) return;
-				let col = document.createElement("div");
-				col.className = "phase-four-col";
-				colUnits.forEach(u => col.appendChild(u));
-				fourGroup.appendChild(col);
-			});
-		} else {
-			fourUnits.forEach(u => fourGroup.appendChild(u));
-		}
+		fourUnits.forEach(unit => fourGroup.appendChild(unit));
 		body.appendChild(fourGroup);
 	}
 
@@ -210,61 +178,22 @@ function jumpToVersion(version) {
 	smoothScrollToEl(target, { offset: -12 });
 }
 
-function openCharPanel(character, src) {
-	src = src || "ui";
-	let entries = characterIndex[character] || [];
-	if (entries.length === 0) return;
-
-	let notes = characterNotes[character] || {};
-	let header = document.getElementById("detailPanelHeader");
-	let content = document.getElementById("detailPanelContent");
-	header.innerHTML = "";
-	content.innerHTML = "";
-
-	let element = characterElements[character];
-	if (element) {
-		content.style.backgroundImage =
-			`linear-gradient(rgba(13,13,20,0.94), rgba(13,13,20,0.94)), url(assets/elements/${element.toLowerCase()}.svg)`;
-	} else {
-		content.style.backgroundImage = "";
-	}
-
-	let rarity = entries[0].rarity;
-	buildCharacterHeader(header, character, rarity, notes);
-
-	if (notes.preexisting) {
-		let note = document.createElement("p");
-		note.className = "detail-panel-note";
-		note.textContent = "Already in the game at launch — these appearances are technically reruns, not a debut.";
-		content.appendChild(note);
-	}
-
-	let stats = document.createElement("div");
-	stats.className = "detail-panel-stats";
-	stats.textContent = `${entries.length} banner appearance${entries.length === 1 ? "" : "s"}`;
-	content.appendChild(stats);
-
-	let list = document.createElement("div");
-	list.className = "char-appear-list";
-	entries.forEach(entry => list.appendChild(buildAppearanceRow(entry, () => jumpToCard(entry.version, entry.phaseLabel), "card")));
-	content.appendChild(list);
-
-	document.getElementById("detailPanel").classList.add("is-open");
-	document.getElementById("detailPanel").setAttribute("aria-hidden", "false");
-	document.getElementById("detailPanelBackdrop").classList.add("is-open");
-	document.body.classList.add("panel-open");
-	document.documentElement.classList.add("panel-open");
+function openCharPanel(character, src = "ui", trigger) {
+	let history = characterIndex[character];
+	if (!history?.length) return;
+	let view = buildCharacterDetails({
+		name: character, history, rarity: history[0].rarity, notes: characterNotes[character] || {},
+		dateRange: appearanceDateRange, onJump: entry => jumpToCard(entry.version, entry.phaseLabel), actionLabel: "Jump to banner",
+	});
+	detailDialog.setView(view, character);
+	detailDialog.show(trigger);
 
 	if (src === "pop") return;
 	setQueryParam("char", character);
 }
 
 function closeCharPanel() {
-	document.getElementById("detailPanel").classList.remove("is-open");
-	document.getElementById("detailPanel").setAttribute("aria-hidden", "true");
-	document.getElementById("detailPanelBackdrop").classList.remove("is-open");
-	document.body.classList.remove("panel-open");
-	document.documentElement.classList.remove("panel-open");
+	detailDialog.hide();
 }
 
 function requestClosePanel() {
@@ -283,24 +212,31 @@ function jumpToCard(version, phaseLabel) {
 	let card = document.querySelector(
 		`.phase-card[data-version="${CSS.escape(version)}"][data-phase-label="${CSS.escape(phaseLabel)}"]`
 	);
-	if (!card) return;
+	if (!card) {
+		jumpToVersion(version);
+		return;
+	}
 	smoothScrollToEl(card, { offset: -20 });
 	card.classList.add("is-highlighted");
 	setTimeout(() => card.classList.remove("is-highlighted"), 1800);
 	setQueryParam("v", version);
+	setQueryParam("phase", phaseLabel);
 }
 
 function applyUrlState() {
 	let params = new URLSearchParams(location.search);
 	let v = params.get("v");
 	let char = resolveCharacter(params.get("char"));
-	if (v) jumpToVersion(v);
+	if (v && params.has("phase")) jumpToCard(v, params.get("phase"));
+	else if (v) jumpToVersion(v);
 	if (char) openCharPanel(char, "load");
 }
 
 function initCharPanel() {
-	onDelegatedActivate(document.getElementById("timelineRoot"), ".char-trigger", trigger => openCharPanel(trigger.dataset.character));
-	document.getElementById("detailPanelClose").addEventListener("click", requestClosePanel);
+	onDelegatedActivate(document.getElementById("timelineRoot"), ".char-trigger", trigger => openCharPanel(trigger.dataset.character, "ui", trigger));
+	document.querySelectorAll(".timeline-detail-panel .detail-panel-close").forEach(button => {
+		button.addEventListener("click", requestClosePanel);
+	});
 	document.getElementById("detailPanelBackdrop").addEventListener("click", requestClosePanel);
 	document.addEventListener("keydown", e => {
 		if (e.key === "Escape") requestClosePanel();
@@ -330,7 +266,7 @@ function buildMajorRow(group) {
 
 	let meta = versionMeta[group.major] || {};
 
-	let title = document.createElement("div");
+	let title = document.createElement("h2");
 	title.className = "vt-major-title";
 	title.textContent = meta.region || `Version ${meta.label || group.major}`;
 	content.appendChild(title);
@@ -353,7 +289,16 @@ function buildMajorRow(group) {
 	return row;
 }
 
-function buildPatchRow(entry, charCount, isLive) {
+function markPhaseLive(card) {
+	card.classList.add("is-current-phase");
+	let status = document.createElement("span");
+	status.className = "live-status timeline-live-status";
+	status.textContent = "Now live";
+	card.querySelector(".phase-tag").append(" ", status);
+}
+
+function buildPatchRow(entry, livePhase) {
+	let isLive = livePhase !== null;
 	let version = entry.version;
 	let row = document.createElement("div");
 	row.className = "vt-row vt-patch-row container";
@@ -372,15 +317,16 @@ function buildPatchRow(entry, charCount, isLive) {
 
 	let titleText = versionTitles[version];
 	if (titleText) {
-		let titleEl = document.createElement("div");
+		let titleEl = document.createElement("h3");
 		titleEl.className = "vt-patch-title";
 		titleEl.textContent = titleText;
 		heading.appendChild(titleEl);
 	}
 
 	if (entry.date) {
-		let dateEl = document.createElement("div");
+		let dateEl = document.createElement("time");
 		dateEl.className = "vt-patch-date";
+		dateEl.dateTime = entry.date;
 		dateEl.textContent = formatDate(entry.date);
 		heading.appendChild(dateEl);
 	}
@@ -389,52 +335,11 @@ function buildPatchRow(entry, charCount, isLive) {
 
 	let phasesWrap = document.createElement("div");
 	phasesWrap.className = "vt-phases";
-	let realPhaseCount = 0;
-	let phaseCards = [];
-	for (let p = 0; p < entry.banner.length; p++) {
-		let phase = entry.banner[p];
-		let notes = phaseNotes[`${version}-${p + 1}`] || {};
-		let isFiller = !!notes.filler;
-		let label = isFiller ? "Filler" : `Phase ${++realPhaseCount}`;
-		let date = getPhaseStartDate(entry, p, phaseNotes);
-		let card = buildNode(version, label, phase, charCount, isFiller, null, date);
+	let banners = [...bannersByVersion.get(version)].sort((a, b) => a.phaseIndex - b.phaseIndex);
+	for (let banner of banners) {
+		let card = buildNode(banner);
+		if (banner.phaseIndex === livePhase && banner.variant !== "lightrace") markPhaseLive(card);
 		phasesWrap.appendChild(card);
-		phaseCards.push(card);
-	}
-
-	// Tracks whichever card currently sits right after each real phase, so a
-	// second special banner targeting the same phase (e.g. a future version
-	// with both a Chronicled Wish and a Lightrace Wish in Phase 1) inserts
-	// after the first one instead of both racing for the same "afterend"
-	// spot and landing in reverse order.
-	let phaseAnchors = phaseCards.slice();
-	function insertAfterPhase(phaseNum, card) {
-		let anchorIdx = phaseNum - 1;
-		let anchor = phaseAnchors[anchorIdx];
-		if (anchor) anchor.insertAdjacentElement("afterend", card);
-		else phasesWrap.appendChild(card);
-		phaseAnchors[anchorIdx] = card;
-	}
-
-	if (entry.chronicled) {
-		let c = entry.chronicled;
-		let label = `Chronicled Wish — ${c.theme}`;
-		// No exact chronicled-banner date is tracked anywhere on this site —
-		// reusing the parent phase's own start date is the closest real anchor.
-		let date = getPhaseStartDate(entry, c.phase - 1, phaseNotes);
-		insertAfterPhase(c.phase, buildNode(version, label, c, charCount, false, "chronicled", date));
-	}
-
-	// Lightrace Wish: a permanent, ever-rotating banner (debuted 6.7) that
-	// features characters getting Stellar-Conduct reaction buffs, not a
-	// region theme — so no "— theme" suffix on its label the way Chronicled
-	// gets one. Weapons are part of the real banner too, but this site
-	// deliberately only tracks character banners (see AGENTS.md), so those
-	// aren't recorded here.
-	if (entry.lightrace) {
-		let l = entry.lightrace;
-		let date = getPhaseStartDate(entry, l.phase - 1, phaseNotes);
-		insertAfterPhase(l.phase, buildNode(version, "Lightrace Wish", l, charCount, false, "lightrace", date));
 	}
 
 	content.appendChild(phasesWrap);
@@ -443,14 +348,14 @@ function buildPatchRow(entry, charCount, isLive) {
 	return row;
 }
 
-function buildVersionBlock(group, charCount, lastVersion) {
+function buildVersionBlock(group, live) {
 	let block = document.createElement("div");
 	block.className = "vt-block";
 	block.id = `v-section-${group.major}`;
 	block.appendChild(buildMajorRow(group));
 	for (let v = 0; v < group.versions.length; v++) {
 		let entry = group.versions[v];
-		block.appendChild(buildPatchRow(entry, charCount, entry.version === lastVersion));
+		block.appendChild(buildPatchRow(entry, entry === live.entry && live.isLive ? live.phaseIdx : null));
 	}
 	return block;
 }
@@ -463,6 +368,8 @@ function buildVersionNav(groups) {
 		a.href = `#v-section-${group.major}`;
 		a.dataset.label = meta.region ? `Version ${meta.label || group.major} — ${meta.region}` : `Version ${group.major}`;
 		a.dataset.target = `v-section-${group.major}`;
+		a.textContent = group.major;
+		a.setAttribute("aria-label", a.dataset.label);
 		nav.appendChild(a);
 	});
 
@@ -474,29 +381,46 @@ function buildVersionNav(groups) {
 		smoothScrollToEl(target, { offset: -12 });
 		let major = a.dataset.target.replace("v-section-", "");
 		setQueryParam("v", major);
+		setQueryParam("phase", null);
 	});
 }
 
 function init(data) {
 	let groups = groupByMajor(data);
-	let charCount = {};
+	let picker = document.getElementById("timelineVersionPicker");
+	for (let entry of data) {
+		picker.add(new Option(`${entry.label || entry.version} · ${entry.title}`, entry.version));
+	}
+	picker.addEventListener("change", () => {
+		if (!picker.value) return;
+		jumpToVersion(picker.value);
+		setQueryParam("v", picker.value);
+		setQueryParam("phase", null);
+	});
 	let root = document.getElementById("timelineRoot");
 	let majorBlocks = [];
 	let now = previewNow().getTime();
 	let live = liveBannerState(data, now);
-	let lastVersion = live.isLive ? live.entry.version : null;
+	if (live.isLive) {
+		let link = document.getElementById("timelineLiveLink");
+		let version = live.entry.version;
+		let phase = bannersByVersion.get(version).find(banner => !banner.variant && banner.phaseIndex === live.phaseIdx);
+		if (phase) {
+			link.href = `timeline.html?${new URLSearchParams({ v: version, phase: phase.phaseLabel })}`;
+			link.textContent = `Jump to live banner · ${live.entry.label || `Version ${version}`} ↘`;
+			link.hidden = false;
+			link.addEventListener("click", event => {
+				if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+				event.preventDefault();
+				jumpToCard(version, phase.phaseLabel);
+			});
+		}
+	}
 
 	groups.forEach(group => {
-		let block = buildVersionBlock(group, charCount, lastVersion);
+		let block = buildVersionBlock(group, live);
 		root.appendChild(block);
 		majorBlocks.push(block);
-
-		let blockObserver = new IntersectionObserver(entries => {
-			entries.forEach(entry => {
-				if (entry.isIntersecting) entry.target.classList.add("in-view");
-			});
-		}, { threshold: 0.05 });
-		blockObserver.observe(block);
 	});
 
 	buildVersionNav(groups);
@@ -507,8 +431,8 @@ function init(data) {
 			let link = document.querySelector(`#versionNav a[data-target="${entry.target.id}"]`);
 			if (!link) return;
 			if (entry.isIntersecting) {
-				navLinks.forEach(l => l.classList.remove("active"));
-				link.classList.add("active");
+				navLinks.forEach(l => l.removeAttribute("aria-current"));
+				link.setAttribute("aria-current", "location");
 				let major = entry.target.id.replace("v-section-", "");
 				requestRegionBackground(major);
 			}
@@ -626,26 +550,23 @@ function initRegionBackground() {
 	regionLayer().addEventListener("transitionend", onRegionTransitionEnd);
 }
 
-async function loadJSON(path) {
-	let res = await fetch(path);
-	if (!res.ok) throw new Error(`Failed to load ${path}: ${res.status}`);
-	return res.json();
-}
-
 async function bootstrap() {
 	try {
 		let [data, characters, phases, majors] = await Promise.all([
 			loadJSON("data/versions.json"),
 			loadJSON("data/characters.json"),
 			loadJSON("data/phase-overrides.json"),
-			loadJSON("data/majors.json"),
+			loadJSON("data/majors.json").catch(() => ({})),
 		]);
+		if (!data.length) throw new Error("No banner history");
 		let unpacked = unpackCharacters(characters);
 		characterNotes = unpacked.notes;
-		phaseNotes = phases;
+		let history = buildBannerHistory(data, characterNotes, phases);
+		characterIndex = history.appearances;
+		bannersByVersion = history.byVersion;
+		appearanceDateRange = history.dateRange;
 		versionMeta = majors;
 		versionTitles = titlesFromVersions(data);
-		characterElements = unpacked.elements;
 		characterAliases = unpacked.aliases;
 
 		initRegionBackground();
@@ -655,7 +576,10 @@ async function bootstrap() {
 		applyUrlState();
 	} catch (err) {
 		console.error(err);
-		document.getElementById("timelineRoot").textContent = "Failed to load banner data — please refresh the page.";
+		document.querySelector(".timeline-tools").hidden = true;
+		let root = document.getElementById("timelineRoot");
+		root.setAttribute("role", "alert");
+		root.textContent = "Banner history couldn’t load. Refresh to try again.";
 	}
 }
 

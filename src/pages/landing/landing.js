@@ -1,9 +1,12 @@
 import "../../shared/chrome.js";
 import { formatDate, joinNames, slug } from "../../shared/dom.js";
-import { countAppearancesThrough, previewNow, liveBannerState } from "../../shared/dates.js";
+import { countAppearancesThrough, previewNow, liveBannerState, versionLaunchInstant } from "../../shared/dates.js";
 import { unpackCharacters } from "../../shared/characters.js";
 import { listedNames } from "../../shared/roster.js";
 import { swapWithFade } from "../../shared/panel.js";
+import { loadJSON } from "../../shared/data.js";
+import { versionBanners } from "../../shared/banner-history.js";
+import { serverResets } from "../../shared/server-resets.js";
 
 // Glow matches the element SVGs. See data/SOURCES.md before adding a splash.
 const ELEMENT_COLORS = {
@@ -64,11 +67,10 @@ function ignoreClickIfDragged(el, thresholdPx = CLICK_DRAG_PX) {
 // Face-icon fallback looked like a broken load. We wait for the real
 // in-game wish art instead of hanging a stand-in, so say that rather
 // than swapping in the square portrait.
-const SPLASH_MISSING_COPY = "Wish art isn't in yet — we'd rather wait for the real portrait than hang a stand-in. It'll show up right here.";
-const SPLASH_MISSING_COPY_COMPACT = "Wish art's still packing — no stand-ins. It'll land right here.";
+const SPLASH_MISSING_COPY = "Wish art is pending.";
 let splashNameSeq = 0;
 
-function attachSplashArt(img, wrap, character, compact, nameId) {
+function attachSplashArt(img, wrap, character, nameId) {
 	img.src = splashPath(character);
 	img.alt = character;
 	img.loading = "lazy";
@@ -79,7 +81,7 @@ function attachSplashArt(img, wrap, character, compact, nameId) {
 		wrap.classList.add("is-missing-splash");
 		let note = document.createElement("p");
 		note.className = "spotlight-splash-missing";
-		note.textContent = compact ? SPLASH_MISSING_COPY_COMPACT : SPLASH_MISSING_COPY;
+		note.textContent = SPLASH_MISSING_COPY;
 		if (nameId) note.setAttribute("aria-labelledby", nameId);
 		wrap.appendChild(note);
 	};
@@ -115,7 +117,7 @@ function buildSpotlightFiveCard(character, data, versionIdx, phaseIdx, notes, el
 	name.textContent = character;
 	label.appendChild(name);
 
-	attachSplashArt(img, imgWrap, character, false, name.id);
+	attachSplashArt(img, imgWrap, character, name.id);
 	dragLayer.appendChild(img);
 	imgWrap.appendChild(dragLayer);
 	card.appendChild(imgWrap);
@@ -183,7 +185,7 @@ function rubberBandMagnitude(dist, maxPull) {
 // Mouse only. A touch drag would fight page scroll. Release springs back
 // to the resting transform and does not navigate.
 function attachSpringDrag(handleEl, targetEl, options = {}) {
-	if (!window.matchMedia("(hover: hover)").matches) return;
+	if (!window.matchMedia("(hover: hover) and (prefers-reduced-motion: no-preference)").matches) return;
 	let {
 		maxPull = 26, stiffness = SPRING_STIFFNESS, damping = SPRING_DAMPING, rest = 0.4,
 		draggableClass = "is-spring-draggable", draggingClass = "is-dragging",
@@ -317,7 +319,7 @@ function buildSpotlightFourCard(character, data, versionIdx, phaseIdx, notes, el
 	name.textContent = character;
 	label.appendChild(name);
 
-	attachSplashArt(img, imgWrap, character, true, name.id);
+	attachSplashArt(img, imgWrap, character, name.id);
 	dragLayer.appendChild(img);
 	imgWrap.appendChild(dragLayer);
 	card.appendChild(imgWrap);
@@ -556,7 +558,7 @@ function buildTriviaTicker(cards) {
 	// anywhere on the page landed inside .landing-trivia (including a dot,
 	// including the label), and resume the moment a click lands outside it.
 	let section = document.querySelector(".landing-trivia");
-	if (window.matchMedia("(hover: hover)").matches) {
+	if (window.matchMedia("(hover: hover) and (prefers-reduced-motion: no-preference)").matches) {
 		section.addEventListener("mouseenter", () => setPaused(true));
 		section.addEventListener("mouseleave", () => setPaused(false));
 	} else {
@@ -606,59 +608,127 @@ function buildSpotlight(data, versionIdx, phaseIdx, notes, elements) {
 	return frag;
 }
 
+function localDate(date) {
+	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function showNextReset() {
+	let next = serverResets(previewNow()).filter(reset => reset.isNext);
+	let time = next[0].time.toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
+	document.getElementById("landingNextReset").textContent = `Next reset · ${joinNames(next.map(reset => reset.server.name))} · ${time}`;
+}
+
+function initSpotlight(data, characters, overrides, versionMeta, now) {
+	let { notes, elements } = unpackCharacters(characters);
+	let live = liveBannerState(data, now.getTime());
+	let phases = data.flatMap((entry, versionIdx) => {
+		if (now.getTime() < versionLaunchInstant(entry.date)) return [];
+		return versionBanners(entry, overrides)
+			.filter(banner => !banner.variant && (entry !== live.entry || banner.phaseIndex <= live.phaseIdx))
+			.map(banner => ({ ...banner, entry, versionIdx }));
+	}).sort((a, b) => a.date.localeCompare(b.date));
+	let current = phases.findIndex(phase => phase.entry === live.entry && phase.phaseIndex === live.phaseIdx);
+	let input = document.getElementById("landingDate");
+	let back = document.getElementById("landingToday");
+	let previous = document.getElementById("previousBanner");
+	let next = document.getElementById("nextBanner");
+	let today = localDate(now);
+	let allowTravel = current >= 0;
+	if (!allowTravel) {
+		phases = [{ ...versionBanners(data[0], overrides)[0], entry: data[0], versionIdx: 0 }];
+		current = 0;
+	}
+	let selected = current;
+	let dateParam = new URLSearchParams(location.search).get("date");
+
+	function dateIndex(date) {
+		return Math.max(0, phases.findLastIndex(phase => phase.date <= date));
+	}
+
+	function show(index, date, historical) {
+		selected = index;
+		let phase = phases[index];
+		let { entry, phaseIndex, versionIdx } = phase;
+		let isLive = !historical && live.isLive;
+		let stale = !historical && live.stale;
+		let label = document.getElementById("spotlightLabel");
+		label.textContent = historical ? `Banner on ${formatDate(date)}`
+			: isLive ? "Now live" : stale ? "Last recorded banner" : "Upcoming banner";
+		label.classList.toggle("live-status", isLive);
+		document.getElementById("spotlightHeading").textContent = entry.title;
+		document.getElementById("spotlightSub").textContent =
+			`${entry.label || `Version ${entry.version}`} · ${phase.phaseLabel} · ${isLive ? "Live since" : historical || stale ? "Started" : "Starts"} ${formatDate(phase.date)}`;
+		let warning = document.getElementById("spotlightStale");
+		warning.textContent = "The almanac may be behind on the latest update.";
+		warning.hidden = !stale;
+		document.getElementById("spotlightVersion").href =
+			`timeline.html?${new URLSearchParams({ v: entry.version, phase: phase.phaseLabel })}`;
+		document.getElementById("spotlightCalendar").href = `calendar.html?date=${date}`;
+		document.getElementById("spotlightLinks").hidden = false;
+		document.getElementById("spotlightCard").replaceChildren(buildSpotlight(data, versionIdx, phaseIndex, notes, elements));
+
+		let art = versionMeta[entry.version.split(".")[0]]?.bgImage;
+		if (art) {
+			let url = new URL(`../../../assets/regions/${art}.jpg`, import.meta.url);
+			document.getElementById("landingBg").style.setProperty("--landing-region-art", `url("${url.href}")`);
+		} else {
+			document.getElementById("landingBg").style.removeProperty("--landing-region-art");
+		}
+		input.value = date;
+		previous.disabled = index === 0;
+		next.disabled = index >= phases.length - 1;
+		back.disabled = !historical;
+		let url = new URL(location.href);
+		if (historical) url.searchParams.set("date", date);
+		else url.searchParams.delete("date");
+		history.replaceState(null, "", url);
+	}
+
+	if (allowTravel) {
+		input.min = phases[0].date;
+		input.max = today;
+		document.getElementById("landingDateControls").hidden = false;
+		input.addEventListener("change", () => {
+			if (input.value && input.validity.valid) show(input.value === today ? current : dateIndex(input.value), input.value, input.value !== today);
+		});
+		function step(direction) {
+			let index = selected + direction;
+			if (phases[index]) show(index, phases[index].date, true);
+		}
+		previous.addEventListener("click", () => step(-1));
+		next.addEventListener("click", () => step(1));
+		back.addEventListener("click", () => show(current, today, false));
+	}
+
+	let validDate = allowTravel && /^\d{4}-\d{2}-\d{2}$/.test(dateParam || "") &&
+		dateParam >= input.min && dateParam < today && localDate(new Date(dateParam + "T00:00:00")) === dateParam;
+	show(validDate ? dateIndex(dateParam) : current, validDate ? dateParam : today, validDate);
+}
+
 async function bootstrapLanding() {
+	showNextReset();
+	setInterval(showNextReset, 1000);
+	let trivia = loadJSON("data/trivia.json").catch(() => []);
 	try {
-		let [dataRes, charsRes, versionRes, triviaRes] = await Promise.all([
-			fetch("data/versions.json"),
-			fetch("data/characters.json"),
-			fetch("data/majors.json"),
-			fetch("data/trivia.json"),
+		let [data, characters, overrides, versionMeta] = await Promise.all([
+			loadJSON("data/versions.json"), loadJSON("data/characters.json"),
+			loadJSON("data/phase-overrides.json"), loadJSON("data/majors.json").catch(() => ({})),
 		]);
-		if (!dataRes.ok) throw new Error(`Failed to load versions.json: ${dataRes.status}`);
-		if (!charsRes.ok) throw new Error(`Failed to load characters.json: ${charsRes.status}`);
-		if (!versionRes.ok) throw new Error(`Failed to load majors.json: ${versionRes.status}`);
-		if (!triviaRes.ok) throw new Error(`Failed to load trivia.json: ${triviaRes.status}`);
-		let data = await dataRes.json();
-		let { notes, elements } = unpackCharacters(await charsRes.json());
-		let versionMeta = await versionRes.json();
-		let triviaPool = await triviaRes.json();
-
+		if (!data.length) throw new Error("No banner history");
 		let now = previewNow();
-		// Same liveBannerState() as the header live-dot and Timeline marker.
-		// Falls back to data[0] only if nothing has launched yet (empty or
-		// all-future versions.json) so the card still has something to show.
-		let live = liveBannerState(data, now.getTime());
-		let entry = live.entry || data[0];
-		let versionIdx = data.indexOf(entry);
-		let phaseIdx = live.entry ? live.phaseIdx : 0;
-		let phaseStartDate = live.phaseStartDate || entry.date;
-
-		document.getElementById("spotlightHeading").textContent = `Version ${entry.version} — Phase ${phaseIdx + 1}`;
-		document.getElementById("spotlightSub").textContent = `Live since ${formatDate(phaseStartDate)}`;
-		let staleEl = document.getElementById("spotlightStale");
-		if (live.stale) {
-			staleEl.textContent = "This might be old news by now — we may be behind on the latest update.";
-			staleEl.hidden = false;
-		}
-		document.getElementById("spotlightCard").replaceWith(buildSpotlight(data, versionIdx, phaseIdx, notes, elements));
-
+		initSpotlight(data, characters, overrides, versionMeta, now);
 		let triviaCards = shuffle([
-			...getAnniversaryCards(data, versionMeta, notes, now),
-			...sampleTrivia(triviaPool, 3).map(text => ({ text })),
+			...getAnniversaryCards(data, versionMeta, unpackCharacters(characters).notes, now),
+			...sampleTrivia(await trivia, 3).map(text => ({ text })),
 		]);
-		document.getElementById("triviaTicker").replaceWith(buildTriviaTicker(triviaCards));
-
-		// Same background recipe as the Timeline's per-version region art —
-		// always the *current* region rather than a hardcoded image.
-		let major = entry.version.split(".")[0];
-		let meta = versionMeta[major];
-		if (meta && meta.bgImage) {
-			document.getElementById("landingBg").style.backgroundImage =
-				`linear-gradient(rgba(7,7,12,0.78), rgba(7,7,12,0.9)), url(assets/regions/${meta.bgImage}.jpg)`;
-		}
-	} catch (err) {
-		console.error(err);
-		document.getElementById("spotlightCard").textContent = "Couldn't load the current banner.";
+		let ticker = document.getElementById("triviaTicker");
+		if (triviaCards.length) ticker.replaceWith(buildTriviaTicker(triviaCards));
+		else ticker.closest("section").hidden = true;
+	} catch (error) {
+		console.error(error);
+		document.getElementById("spotlightHeading").textContent = "Banner unavailable";
+		document.getElementById("spotlightSub").textContent = "Couldn’t load banner data. Refresh to try again.";
+		document.getElementById("triviaTicker").closest("section").hidden = true;
 	}
 }
 

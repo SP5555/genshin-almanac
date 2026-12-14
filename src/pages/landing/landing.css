@@ -1,62 +1,71 @@
-/* ---------- Landing page (page-specific, not loaded by timeline.html/clocks.html) ---------- */
-
-.landing-root{position: relative; z-index: 1; padding: 20px 0 70px 0;}
-
-.landing-hero{padding: 36px 0 4px 0; text-align: center;}
+/* ---------- Landing ---------- */
+.landing-root{
+	position: relative; z-index: 1;
+	padding: clamp(22px, 3.8vw, 56px) 0 clamp(48px, 7vw, 96px);
+	color: #f4eee4;
+	font-family: system-ui, sans-serif;
+	--landing-muted: #c2c9da;
+	--landing-gold: #f6d798;
+	--landing-border: rgba(181, 195, 231, 0.23);
+}
+#landingBg{
+	background-image: linear-gradient(115deg, rgba(10, 15, 32, 0.55), rgba(10, 14, 29, 0.85)),
+		linear-gradient(0deg, #0b0e1c, transparent 80%), var(--landing-region-art, none);
+}
+.landing-hero{display: grid; gap: clamp(20px, 3vw, 44px);}
+.landing-hero-copy{align-self: center;}
 .landing-title{
-	font-size: 28px; font-weight: bold; letter-spacing: 0.5px;
-	background: linear-gradient(90deg, var(--five), var(--four));
-	-webkit-background-clip: text; background-clip: text; color: transparent;
-	display: inline-block;
+	font: 400 clamp(52px, 7.1vw, 106px)/0.89 Georgia, serif;
+	letter-spacing: -0.065em;
+	text-shadow: 0 3px 32px #080c19;
 }
-.landing-tagline{font-size: 13px; color: var(--text-dim); max-width: 540px; margin: 10px auto 0; line-height: 1.5;}
-
-/* Sidebar starts at 900px. Its top margin matches .spotlight-fivecards,
-   which is what actually gaps the spotlight under the intro. */
-.landing-columns{display: flex; flex-direction: column;}
-@media (min-width: 900px){
-	.landing-columns{flex-direction: row; align-items: flex-start; gap: 28px;}
-	.landing-spotlight{flex: 1 1 0; min-width: 0;}
-	.landing-sidebar{
-		width: 320px; flex-shrink: 0;
-		display: flex; flex-direction: column; gap: 24px;
-		margin-top: 28px;
-	}
-	.landing-sidebar .landing-trivia{margin-top: 0;}
-	.landing-sidebar .landing-links{margin-top: 0; grid-template-columns: 1fr;}
-	/* The 600px lone-third-card cap would leave Server Clocks half width
-	   in this single column. */
-	.landing-sidebar .landing-link-card:nth-child(3){grid-column: auto; justify-self: stretch; max-width: none;}
+.landing-tagline{
+	max-width: 34ch; margin-top: 16px;
+	color: var(--landing-muted); font-size: clamp(15px, 1.5vw, 19px); line-height: 1.55;
 }
-
-.landing-spotlight-intro{margin-top: 28px; text-align: center;}
+.landing-version-link:focus-visible, .landing-link-card:focus-visible{
+	outline: 2px solid var(--landing-gold); outline-offset: 4px;
+}
+.landing-spotlight{
+	min-width: 0; padding: clamp(10px, 1.5vw, 22px);
+	background: linear-gradient(150deg, rgba(26, 35, 61, 0.95), rgba(12, 16, 34, 0.97));
+	border: 1px solid var(--landing-border); border-radius: 16px;
+	box-shadow: 0 24px 66px rgba(3, 6, 16, 0.45);
+}
 .landing-spotlight-label{
-	display: inline-block;
-	font-size: 10.5px; font-weight: bold; letter-spacing: 0.6px; text-transform: uppercase;
-	color: var(--five); background-color: rgba(255, 194, 71, 0.14);
-	border: 1px solid var(--five-glow);
-	padding: 3px 10px; border-radius: var(--radius-full);
+	color: var(--landing-gold); font-size: 11px; font-weight: 700;
+	letter-spacing: 0.13em; text-transform: uppercase;
 }
-.landing-spotlight-heading{font-size: 22px; font-weight: bold; color: var(--text); margin-top: 12px;}
-.landing-spotlight-sub{font-size: 12.5px; color: var(--text-dim); margin-top: 4px;}
-/* Same bronze "estimate/uncertain" accent as Server Clocks' Overdue badge —
-   one visual language for "this isn't a confirmed live fact" across pages. */
-.landing-spotlight-stale{font-size: 12px; color: var(--chronicled); margin-top: 6px;}
+.landing-spotlight-heading{
+	margin-top: 7px; font: 400 clamp(25px, 3.3vw, 40px)/1.08 Georgia, serif;
+	text-wrap: balance;
+}
+.landing-spotlight-sub, .landing-spotlight-stale{font-size: 13px; line-height: 1.5; margin-top: 8px;}
+.landing-spotlight-sub{color: var(--landing-muted);}
+.landing-spotlight-stale{color: var(--landing-gold);}
+.landing-version-link{
+	display: block; width: fit-content; margin-top: 16px;
+	color: var(--landing-gold); text-underline-offset: 4px; font-size: 13px;
+	line-height: 1.5;
+}
+.landing-version-link[hidden]{display: none;}
+@media (min-width: 900px){
+	.landing-hero{grid-template-columns: minmax(0, 1fr) minmax(0, 2.25fr);}
+}
 
-/* Two across from 600px. Below that, and for a lone 5-star, each card
-   stays capped so one character doesn't become the whole row. */
+/* Keep the featured pair together, with a wider frame for a single banner. */
 .spotlight-fivecards{
-	display: flex; flex-wrap: wrap; justify-content: center; gap: 16px;
-	margin-top: 28px;
+	display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+	margin-top: 14px;
 }
 .spotlight-fivecard{
 	position: relative; z-index: 0; isolation: isolate;
-	flex: 1 1 100%;
-	max-width: 640px;
-	margin: 0 auto;
+	flex: 1 1 calc(50% - 5px);
+	max-width: calc(50% - 5px);
+	min-width: 0;
 	--art-pad-top: 14px;
 	--art-pad-bottom: 12px;
-	padding: var(--art-pad-top) 12px var(--art-pad-bottom);
+	padding: var(--art-pad-top) 0 var(--art-pad-bottom);
 	display: flex; flex-direction: column; align-items: center;
 	background-color: var(--glass); border: 1px solid rgba(255, 194, 71, 0.45);
 	border-radius: var(--radius-lg);
@@ -67,18 +76,11 @@
 	color: inherit; text-decoration: none;
 	-webkit-user-drag: none;
 }
-@media (min-width: 600px){
-	.spotlight-fivecard{
-		flex: 1 1 calc(50% - 8px);
-		max-width: calc(50% - 8px);
-		margin: 0;
-	}
-	.spotlight-fivecard:only-child{
-		flex: 0 1 640px;
-		max-width: 640px;
-		margin: 0 auto;
-	}
+.spotlight-fivecard:only-child{
+	flex: 0 1 720px;
+	max-width: 100%;
 }
+.spotlight-fivecard:only-child .spotlight-fivecard-img-wrap{aspect-ratio: 16 / 10;}
 .spotlight-fivecard:hover{background-color: var(--glass-hover); border-color: var(--five);}
 .spotlight-fivecard:focus-visible{outline: 2px solid var(--five); outline-offset: 4px;}
 .spotlight-fivecard.is-spring-draggable{cursor: pointer;}
@@ -101,7 +103,7 @@
    aspect-ratio box to the image's raw height. The img then grows by the
    card's vertical padding so it meets the card edges; width stays auto. */
 .spotlight-fivecard-img-wrap{
-	width: 100%; aspect-ratio: 1 / 1;
+	width: 100%; aspect-ratio: 4 / 3;
 	position: relative;
 }
 .spotlight-fivecard-drag{position: relative; width: 100%; height: 100%; transition: none;}
@@ -117,9 +119,9 @@
 .spotlight-splash-missing{
 	position: absolute; inset: 0;
 	display: flex; align-items: center; justify-content: center;
-	margin: 0; padding: 20px 32px;
+	margin: 0; padding: 8px 8px 52px;
 	text-align: center;
-	font-size: 14px; line-height: 1.55;
+	font-size: clamp(11px, 1.4vw, 14px); line-height: 1.4;
 	color: var(--text-dim);
 	pointer-events: none;
 }
@@ -128,16 +130,20 @@
 }
 /* Fixed height so a name with no rerun tag stays put. :not(.is-first)
    keeps this dark pill from beating the gold Release tag (same specificity). */
+.spotlight-fivecard-label::before, .spotlight-fourcard-label::before{
+	content: ""; position: absolute; z-index: -1; pointer-events: none;
+	inset: -24px -5px -16px; background: linear-gradient(transparent, rgba(8, 12, 25, 0.86));
+}
 .spotlight-fivecard-label{
 	position: absolute; left: 0; right: 0; bottom: 14px; z-index: 1;
-	height: 54px;
-	display: flex; flex-direction: column; align-items: center; gap: 6px;
+	min-height: 48px; padding-inline: 5px;
+	display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px;
 }
 .spotlight-fivecard-name{
-	font-size: 22px; font-weight: bold; color: var(--text); text-align: center;
+	font-size: clamp(14px, 2.1vw, 26px); font-weight: bold; color: var(--text); text-align: center;
 	text-shadow: 0 2px 6px rgba(0,0,0,0.85), 0 0 16px rgba(0,0,0,0.6);
 }
-.spotlight-fivecard-tags{display: flex; align-items: center; gap: 8px;}
+.spotlight-fivecard-tags{display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px;}
 .spotlight-fivecard-tags .rerun-tag:not(.is-first){
 	background-color: rgba(10,10,16,0.6); color: var(--text);
 	backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
@@ -192,6 +198,9 @@
 	opacity: 0.5;
 }
 .spotlight-fourcard-img-wrap{width: 100%; aspect-ratio: 1 / 1; position: relative;}
+@media (min-width: 900px){
+	.spotlight-fourcard-img-wrap{aspect-ratio: 4 / 3;}
+}
 .spotlight-fourcard-drag{position: relative; width: 100%; height: 100%; transition: none;}
 .spotlight-fourcard-img{
 	position: absolute; left: 50%; transform: translateX(-50%);
@@ -219,7 +228,8 @@
 /* ---------- trivia ticker ---------- */
 .landing-trivia{
 	position: relative; z-index: 0;
-	width: 100%; max-width: 720px; margin: 24px auto 0;
+	width: 100%; max-width: 720px; margin: 38px auto 0;
+	isolation: isolate;
 	padding: 18px 20px;
 	background-color: var(--glass); border: 1px solid var(--glass-border);
 	border-radius: var(--radius-md);
@@ -230,7 +240,7 @@
 .landing-trivia:hover{background-color: var(--glass-hover); border-color: var(--glass-border-hover);}
 .landing-trivia-label{
 	font-size: 11px; font-weight: bold; letter-spacing: 0.6px; text-transform: uppercase;
-	color: var(--text-dim); margin-bottom: 8px;
+	color: var(--landing-gold); margin-bottom: 8px;
 }
 .trivia-text{
 	font-size: 14px; color: var(--text); line-height: 1.6;
@@ -267,7 +277,7 @@
 	overflow: hidden;
 }
 .trivia-progress-fill{
-	width: 0%; height: 100%;
+	width: 100%; height: 100%; transform: scaleX(0); transform-origin: left;
 	background-color: var(--five); border-radius: var(--radius-full);
 }
 /* animation-duration is set inline in JS (TRIVIA_INTERVAL_MS) so the fill
@@ -277,8 +287,8 @@
    actually restart the fill from 0% each time. */
 .trivia-progress-fill.is-animating{animation: trivia-progress-fill linear forwards;}
 @keyframes trivia-progress-fill{
-	from{width: 0%;}
-	to{width: 100%;}
+	from{transform: scaleX(0);}
+	to{transform: scaleX(1);}
 }
 /* Driven by a JS class (toggled in lockstep with the real stopAuto/startAuto
    timer state), not :hover directly — a tap on mobile leaves :hover "stuck"
@@ -288,48 +298,58 @@
 .trivia-progress-fill.is-paused{animation-play-state: paused;}
 
 .landing-links{
-	display: grid; grid-template-columns: 1fr; gap: 14px;
-	margin-top: 48px;
+	display: grid; grid-template-columns: 1fr; gap: 12px;
+	margin-top: clamp(28px, 4vw, 56px);
 }
-/* 3 cards over 2 columns orphans the 3rd alone on its own row — spanning
-   both tracks but capping its own width to what a card would be if there
-   WERE two sharing the row (half, minus half the gap) keeps it the same
-   size as its siblings, centered, instead of stretching to fill the full
-   row. Same fix as the 4-star mini cards' lone-card case (see AGENTS.md);
-   a no-op once the sidebar layout below forces this back to 1 column. */
-@media (min-width: 600px){
-	.landing-links{grid-template-columns: 1fr 1fr;}
-	.landing-link-card:nth-child(3){grid-column: 1 / -1; justify-self: center; max-width: calc(50% - 7px);}
+@media (min-width: 768px){
+	.landing-links{grid-template-columns: repeat(3, minmax(0, 1fr));}
 }
 .landing-link-card{
-	display: block; padding: 20px 22px;
-	background-color: var(--glass); border: 1px solid var(--glass-border);
-	border-radius: var(--radius-lg);
-	backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-	isolation: isolate;
+	display: block; padding: 18px 20px;
+	background: rgba(14, 19, 36, 0.92);
+	border: 1px solid var(--landing-border); border-radius: 12px;
 	text-decoration: none;
-	transition: background-color 0.25s, border-color 0.25s, box-shadow 0.25s;
 }
-.landing-link-card:hover{
-	background-color: var(--glass-hover);
-	border-color: var(--five);
-	box-shadow: 0 0 16px -4px var(--five-glow);
-}
+.landing-link-card:hover{background: #202a46; border-color: var(--landing-gold);}
 .landing-link-title{
 	display: flex; align-items: center; justify-content: space-between; gap: 10px;
-	font-size: 16px; font-weight: bold; color: var(--text);
+	font: 400 23px/1.2 Georgia, serif; color: #f4eee4;
 }
-/* Gold at rest, not just on hover — hover doesn't exist on mobile, so the
-   arrow being permanently visible/gold is what actually signals "this
-   navigates" there, not the breathing animation below. */
-.landing-link-arrow{color: var(--five); font-size: 24px; font-weight: bold; line-height: 1;}
-@media (hover: hover) and (prefers-reduced-motion: no-preference){
-	.landing-link-card:hover .landing-link-arrow{
-		animation: landing-link-arrow-breathe 1.2s ease-in-out infinite;
-	}
+.landing-link-arrow{color: var(--landing-gold); font: 18px/1 system-ui, sans-serif;}
+.landing-link-desc{
+	display: block; margin-top: 8px;
+	font-size: 13px; line-height: 1.55; color: var(--landing-muted);
 }
-@keyframes landing-link-arrow-breathe{
-	0%, 100%{transform: translateX(0);}
-	50%{transform: translateX(4px);}
+@media (prefers-reduced-motion: reduce){
+	.spotlight-fivecard::before, .spotlight-fourcard::before,
+	.spotlight-fivecard-img, .spotlight-fourcard-img{transition: none;}
+	.spotlight-fivecard:hover::before, .spotlight-fourcard:hover::before{transform: none;}
+	.spotlight-fivecard:hover .spotlight-fivecard-img,
+	.spotlight-fourcard:hover .spotlight-fourcard-img{transform: translateX(-50%);}
 }
-.landing-link-desc{display: block; font-size: 12.5px; color: var(--text-dim); margin-top: 6px; line-height: 1.5;}
+
+.landing-date-controls{
+	display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+	margin-top: 12px; font-size: 12px; color: var(--landing-muted);
+}
+.landing-date-controls[hidden], .landing-spotlight-links[hidden], .landing-trivia[hidden]{display: none;}
+.landing-date-controls button, .landing-date-controls input{
+	min-height: 34px; padding: 4px 8px; color: #f4eee4;
+	background: #141b30; border: 1px solid var(--landing-border); border-radius: 5px;
+}
+.landing-date-controls input{color-scheme: dark;}
+.landing-date-controls button{cursor: pointer;}
+.landing-date-controls button:disabled{opacity: 0.45; cursor: default;}
+.landing-date-controls :is(button, input):focus-visible{outline: 2px solid var(--landing-gold); outline-offset: 2px;}
+.landing-spotlight-links{display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 12px;}
+.landing-spotlight-links .landing-version-link{margin-top: 0;}
+.landing-next-reset{
+	display: block; width: fit-content; margin-top: 15px;
+	color: var(--landing-gold); font-size: 13px; text-underline-offset: 4px;
+}
+.landing-next-reset:focus-visible{outline: 2px solid var(--landing-gold); outline-offset: 3px;}
+@media (max-width: 480px){
+	.landing-title{font-size: clamp(40px, 10vw, 52px);}
+	.landing-title br{display: none;}
+	.landing-tagline{margin-top: 10px;}
+}

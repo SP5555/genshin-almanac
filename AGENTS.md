@@ -35,13 +35,15 @@ Root `*.html` files are thin entry points. Page code lives in
 split by concern so an import states the dependency. `src/styles/base.css`
 holds only what two or more pages actually use.
 
-`timeline.js` is still the only thing that builds a full per-character
-appearance index. Landing uses `countAppearancesThrough()` instead of
-importing that. Split the index out when a page actually needs it, not
-before.
+Timeline and Calendar derive their appearance lists from
+`src/shared/banner-history.js`. Keep the recorded counting order
+(regular phases, then Chronicled, then Lightrace) independent of display
+order. Calendar’s debut dots and birthday cutoff still use first regular
+appearances. The landing spotlight can select a historical phase without
+building the full appearance index.
 
-Header HTML is duplicated per page — fine at a handful of pages, not worth
-templating without a build step. `versions.json` is small; don't split it
+The header is rendered by `src/shared/chrome.js` from each page's
+`data-page` value, before banner data loads. `versions.json` is small; don't split it
 per-version until it's an order of magnitude larger.
 
 ## Design decisions

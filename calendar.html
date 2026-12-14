@@ -11,16 +11,7 @@
 </head>
 <body>
 
-  <header class="site-header not-selectable">
-    <div class="site-header-inner container">
-      <a href="index.html" class="site-brand">Genshin Almanac<span id="brandLiveDot" class="brand-live-dot" aria-hidden="true"></span></a>
-      <nav class="page-nav">
-        <a href="timeline.html" class="page-nav-link">Timeline</a>
-        <a href="calendar.html" class="page-nav-link is-active">Calendar</a>
-        <a href="clocks.html" class="page-nav-link">Server Clocks</a>
-      </nav>
-    </div>
-  </header>
+  <header class="site-header not-selectable" data-page="calendar"></header>
 
   <div class="char-search" id="charSearch">
     <div class="char-search-bar">
@@ -33,116 +24,65 @@
   <main id="calendarRoot" class="calendar-root">
     <div class="container">
 
-      <section class="calendar-intro">
-        <h1 class="calendar-title">Calendar</h1>
-        <p class="calendar-subtitle">
-          The same banner history, laid out as a year instead of a line.
-        </p>
+      <section class="calendar-intro" aria-labelledby="calendarTitle">
+        <div>
+          <h1 class="calendar-title" id="calendarTitle">Calendar</h1>
+          <p class="calendar-subtitle">Find version launches, character debuts, and birthdays by date.</p>
+        </div>
+        <ul class="calendar-legend" aria-label="Calendar legend">
+          <li><span class="calendar-legend-launch" aria-hidden="true"></span>Version launch</li>
+          <li><span class="calendar-day-marker-dot is-five" aria-hidden="true"></span>5-star debut</li>
+          <li><span class="calendar-day-marker-dot is-four" aria-hidden="true"></span>4-star debut</li>
+          <li><span class="calendar-day-marker-dot is-birthday" aria-hidden="true"></span>Birthday</li>
+          <li><span class="calendar-day-marker-dot is-banner" aria-hidden="true"></span>Banner without debut</li>
+        </ul>
       </section>
 
-      <!-- Desktop-only (see calendar.css) — Month view's whole benefit is
-           more room per cell, which mobile's already-full-width month
-           cards have nothing to gain from. -->
-      <div class="calendar-view-toggle not-selectable">
-        <div class="calendar-view-toggle-inner">
-          <button type="button" class="calendar-view-toggle-btn is-active" data-view="year">Year</button>
-          <button type="button" class="calendar-view-toggle-btn" data-view="month">Month</button>
-        </div>
-      </div>
-
-      <div class="calendar-year-stepper not-selectable">
-        <button type="button" class="calendar-year-arrow is-prev" aria-label="Previous year">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-        </button>
-        <div class="calendar-year-label-wrap">
-          <button type="button" class="calendar-year-label" aria-haspopup="true" aria-expanded="false"></button>
-          <div class="calendar-year-popover" hidden></div>
-        </div>
-        <button type="button" class="calendar-year-arrow is-next" aria-label="Next year">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-        </button>
-        <button type="button" class="calendar-today-btn">Today</button>
-      </div>
-
-      <!-- Only one instance (unlike the year-stepper's top+bottom pair) —
-           there's no 12-card scroll to get back from in month mode. Hidden
-           by default; shown via #calendarRoot.is-month-view (calendar.css).
-           Two independent stepper groups (month, year) rather than one
-           combined "Month Year" stepper — lets a reader jump May 2025 ->
-           May 2026 in one click instead of stepping through 12 months.
-           The year group reuses the exact same arrow/label/popover
-           structure as the two year-view steppers (buildYearPopovers()/
-           the .calendar-year-label-wrap wiring already operate on every
-           matching element, so this third instance is picked up for free). -->
-      <div class="calendar-month-stepper not-selectable">
-        <div class="calendar-stepper-group">
-          <button type="button" class="calendar-year-arrow calendar-month-nav-arrow is-prev" aria-label="Previous month">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-          </button>
-          <div class="calendar-month-label-wrap">
-            <button type="button" class="calendar-month-label" aria-haspopup="true" aria-expanded="false"></button>
-            <div class="calendar-month-popover" hidden>
-              <div class="calendar-month-popover-grid"></div>
+      <nav class="calendar-toolbar" aria-label="Calendar navigation" hidden>
+        <div class="calendar-toolbar-top">
+          <div class="calendar-period-controls">
+            <button type="button" class="calendar-period-arrow" id="previousPeriod" aria-label="Previous year">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <select class="calendar-year-picker" id="calendarYearPicker" aria-label="Go to year"></select>
+            <button type="button" class="calendar-period-arrow" id="nextPeriod" aria-label="Next year">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+          </div>
+          <div class="calendar-toolbar-actions">
+            <div class="calendar-view-toggle" role="group" aria-label="Calendar view">
+              <button type="button" class="calendar-view-toggle-btn" data-view="year" aria-pressed="true">Year</button>
+              <button type="button" class="calendar-view-toggle-btn" data-view="month" aria-pressed="false">Month</button>
             </div>
+            <button type="button" class="calendar-today-btn">Today</button>
           </div>
-          <button type="button" class="calendar-year-arrow calendar-month-nav-arrow is-next" aria-label="Next month">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-          </button>
         </div>
-        <div class="calendar-stepper-group">
-          <button type="button" class="calendar-year-arrow calendar-month-year-nav-arrow is-prev" aria-label="Previous year">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-          </button>
-          <div class="calendar-year-label-wrap">
-            <button type="button" class="calendar-year-label" aria-haspopup="true" aria-expanded="false"></button>
-            <div class="calendar-year-popover" hidden></div>
-          </div>
-          <button type="button" class="calendar-year-arrow calendar-month-year-nav-arrow is-next" aria-label="Next year">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-          </button>
-        </div>
-        <button type="button" class="calendar-today-btn">Today</button>
-      </div>
+        <div class="calendar-month-strip" id="calendarMonthStrip" role="group" aria-label="Go to month"></div>
+      </nav>
 
       <div class="calendar-month-grid" id="calendarMonthGrid"></div>
-
-      <!-- Same stepper repeated below the grid — on mobile, after scrolling
-           through all 12 months, going back to the top just to change year
-           is real friction. Opens its popover upward (see calendar.css),
-           since downward here would push toward the footer. -->
-      <div class="calendar-year-stepper is-bottom not-selectable">
-        <button type="button" class="calendar-year-arrow is-prev" aria-label="Previous year">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-        </button>
-        <div class="calendar-year-label-wrap">
-          <button type="button" class="calendar-year-label" aria-haspopup="true" aria-expanded="false"></button>
-          <div class="calendar-year-popover" hidden></div>
-        </div>
-        <button type="button" class="calendar-year-arrow is-next" aria-label="Next year">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-        </button>
-        <button type="button" class="calendar-today-btn">Today</button>
-      </div>
 
     </div>
   </main>
 
   <div id="detailPanelBackdrop" class="detail-panel-backdrop"></div>
-  <aside id="detailPanel" class="detail-panel" aria-hidden="true">
+  <aside id="detailPanel" class="detail-panel calendar-detail-panel" aria-hidden="true" role="dialog" aria-modal="true" tabindex="-1" inert>
     <div class="detail-panel-mobile-bar">
-      <button class="detail-panel-back" aria-label="Back" hidden>
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      <button class="detail-panel-back" type="button" hidden>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+        <span>Back to day</span>
       </button>
       <div class="detail-panel-grabber" id="detailPanelGrabber" aria-hidden="true"></div>
+      <button type="button" class="detail-panel-close" aria-label="Close details">&times;</button>
     </div>
     <div class="detail-panel-topbar">
-      <button class="detail-panel-back" aria-label="Back" hidden>
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      <button class="detail-panel-back" type="button" hidden>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+        <span>Back to day</span>
       </button>
       <button class="detail-panel-close" id="detailPanelClose" aria-label="Close day details">&times;</button>
     </div>
-    <div class="detail-panel-header" id="detailPanelHeader"></div>
-    <div class="detail-panel-content" id="detailPanelContent"></div>
+    <div class="detail-panel-view" data-dialog-view></div>
   </aside>
 
   <footer class="site-footer not-selectable">

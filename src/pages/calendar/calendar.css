@@ -1,245 +1,125 @@
-/* ---------- Calendar page (page-specific, not loaded by index.html/timeline.html/clocks.html) ---------- */
-
-/* Same one-shot staggered fade-up pattern as Server Clocks — short page,
-   mostly already in the viewport, so this fits better than wiring up an
-   IntersectionObserver for content that's barely off-screen anyway.
-   transform/opacity only, per the animation-perf rule in AGENTS.md. Month
-   cards are built dynamically by calendar.js — a CSS animation still fires
-   the moment each one is actually inserted into the DOM, not at page-load
-   time, so this works even though they don't exist yet when the page
-   first parses. */
-@keyframes calendar-reveal{
-	from{opacity: 0; transform: translateY(16px);}
-	to{opacity: 1; transform: translateY(0);}
+/* Calendar overview, controls and date grid. Day and character panels
+   reuse the shared panel component from base.css. */
+.calendar-root{
+	position: relative; z-index: 1; min-height: 60vh;
+	padding: clamp(30px, 5vw, 68px) 0 clamp(48px, 6vw, 80px);
+	font-family: system-ui, sans-serif;
+	color: #f4eee4;
+	--calendar-muted: #bdc7dc;
+	--calendar-gold: #f6d798;
+	--calendar-border: rgba(181, 195, 231, 0.24);
+	background: radial-gradient(ellipse at 15% 0%, rgba(54, 63, 112, 0.44), transparent 42%),
+		linear-gradient(180deg, rgba(18, 24, 49, 0.58), transparent 650px);
 }
-.calendar-intro, .calendar-year-stepper, .calendar-view-toggle, .calendar-month-stepper, .calendar-month-card{
-	animation: calendar-reveal 0.5s ease both;
+.calendar-intro{
+	display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+	gap: 18px 40px; margin-bottom: clamp(20px, 3vw, 36px);
 }
-.calendar-year-stepper, .calendar-view-toggle, .calendar-month-stepper{animation-delay: 0.08s;}
-/* Capped stagger, not one delay per month — with 12 cards a full per-card
-   stagger would take too long to finish feeling responsive; nth-child
-   only goes up to a modest cap and every card past that shares the same
-   final delay. */
-.calendar-month-card:nth-child(1){animation-delay: 0.14s;}
-.calendar-month-card:nth-child(2){animation-delay: 0.17s;}
-.calendar-month-card:nth-child(3){animation-delay: 0.20s;}
-.calendar-month-card:nth-child(4){animation-delay: 0.23s;}
-.calendar-month-card:nth-child(n+5){animation-delay: 0.26s;}
-@media (prefers-reduced-motion: reduce){
-	.calendar-intro, .calendar-year-stepper, .calendar-view-toggle, .calendar-month-stepper, .calendar-month-card{animation: none;}
-}
-
-.calendar-root{position: relative; z-index: 1; min-height: 60vh; padding: 20px 0 60px 0; transition: transform 0.4s ease;}
-
-.calendar-intro{padding: 36px 0 4px 0; text-align: center;}
 .calendar-title{
-	font-size: 28px; font-weight: bold; letter-spacing: 0.5px;
-	background: linear-gradient(90deg, var(--five), var(--four));
-	-webkit-background-clip: text; background-clip: text; color: transparent;
-	display: inline-block;
+	font: 400 clamp(54px, 8vw, 108px)/0.9 Georgia, serif;
+	letter-spacing: -0.065em;
 }
-.calendar-subtitle{font-size: 13px; color: var(--text-dim); max-width: 480px; margin: 10px auto 0; line-height: 1.5;}
+.calendar-subtitle{
+	max-width: 44ch; margin-top: 16px; color: var(--calendar-muted);
+	font-size: clamp(15px, 1.6vw, 19px); line-height: 1.55;
+}
+.calendar-legend{
+	display: flex; flex-wrap: wrap; gap: 8px 16px;
+	max-width: 410px; margin: 0; padding: 0; list-style: none;
+	color: var(--calendar-muted); font-size: 12px;
+}
+.calendar-legend li{display: flex; align-items: center; gap: 6px;}
+.calendar-legend .calendar-day-marker-dot, .calendar-legend-launch{width: 7px; height: 7px;}
+.calendar-legend-launch{border: 1px solid var(--calendar-gold); border-radius: 2px;}
+.calendar-toolbar{
+	display: grid; gap: 10px; padding: 10px 12px 8px;
+	border: 1px solid var(--calendar-border); border-radius: 12px;
+	background: #141c31; min-width: 0;
+}
+.calendar-toolbar-top{
+	display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+}
+.calendar-period-controls, .calendar-toolbar-actions{
+	display: flex; align-items: center; gap: 6px;
+}
+.calendar-toolbar button, .calendar-year-picker{
+	min-height: 34px; color: #f4eee4; background: var(--glass);
+	border: 1px solid var(--calendar-border); border-radius: 6px; cursor: pointer;
+}
+.calendar-toolbar button:hover, .calendar-year-picker:hover{
+	background-color: var(--glass-hover); border-color: var(--glass-border-hover);
+}
+.calendar-toolbar button:disabled{opacity: 0.35; cursor: default;}
+.calendar-period-arrow{display: grid; place-items: center; width: 34px;}
+.calendar-year-picker{
+	padding-inline: 8px; color-scheme: dark;
+	font: 400 20px/1.1 Georgia, serif; color: var(--calendar-gold);
+}
+.calendar-view-toggle{display: flex; padding: 2px; border-radius: 7px; background: #0e1527;}
+.calendar-view-toggle .calendar-view-toggle-btn{
+	min-height: 30px; padding-inline: 8px; font-size: 12px; font-weight: 650;
+	color: var(--calendar-muted); background: transparent; border-color: transparent;
+}
+.calendar-view-toggle .calendar-view-toggle-btn[aria-pressed="true"]{
+	background: #25314c; color: var(--calendar-gold);
+}
+.calendar-toolbar .calendar-today-btn{
+	padding-inline: 10px; color: #201b24; background: var(--calendar-gold); font-size: 12px; font-weight: 750;
+}
+.calendar-toolbar .calendar-today-btn:hover{background: #ffebbd;}
+.calendar-root :is(button, select):focus-visible{outline: 2px solid var(--calendar-gold); outline-offset: 2px;}
 
-/* ---------- year stepper ---------- */
-/* position+z-index needed here (not just on the popover) because the
-   reveal animation above leaves this element with a lingering
-   transform:translateY(0) once it finishes (animation-fill-mode:both keeps
-   the final keyframe) — any non-none transform promotes an element into
-   its own stacking context, which traps the popover's z-index:10 inside
-   it, unable to rise above .calendar-month-grid (later in DOM order,
-   painted on top of the whole stepper box regardless of the popover's own
-   z-index). Same class of gotcha as AGENTS.md's paint-order-vs-DOM-order
-   note, just triggered by an animation's fill-mode instead of a direct
-   transform rule. */
-.calendar-year-stepper{
-	position: relative; z-index: 5;
-	display: flex; align-items: center; justify-content: center; gap: 14px;
-	margin-top: 28px;
+.calendar-month-strip{
+	display: grid; grid-template-columns: repeat(12, minmax(43px, 1fr)); gap: 3px;
+	min-width: 0; overflow-x: auto; padding: 3px 2px 4px;
+	border-top: 1px solid var(--glass-border); scrollbar-width: thin;
+	scrollbar-color: var(--glass-border-hover) transparent;
 }
-.calendar-year-arrow{
-	width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--glass-border);
-	background-color: var(--glass); color: var(--text);
-	display: flex; align-items: center; justify-content: center;
-	cursor: pointer;
-	transition: background-color 0.2s, border-color 0.2s, opacity 0.2s;
+.calendar-month-strip .calendar-month-tick{
+	display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+	min-height: 35px; padding: 3px; border-color: transparent; background: transparent;
+	color: var(--calendar-muted); font-size: 12px; font-weight: 650;
 }
-.calendar-year-arrow:hover{background-color: var(--glass-hover); border-color: var(--glass-border-hover);}
-.calendar-year-arrow:disabled{opacity: 0.3; pointer-events: none;}
-
-/* Sits in the same flex row as the stepper's arrows/label — shifts the
-   whole row slightly off-center, accepted as a minor trade-off rather than
-   building separate grid columns just to keep the year label pixel-centered. */
-.calendar-today-btn{
-	font-size: 12.5px; font-weight: bold; color: var(--text-dim);
-	background-color: var(--glass); border: 1px solid var(--glass-border);
-	padding: 8px 16px; border-radius: var(--radius-full);
-	cursor: pointer; transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+.calendar-month-tick::after{
+	content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--glass-border-hover);
 }
-.calendar-today-btn:hover{background-color: var(--glass-hover); border-color: var(--glass-border-hover); color: var(--text);}
-
-.calendar-year-label-wrap{position: relative;}
-/* Shared base with .calendar-month-label (below) — only `width` differs
-   per selector, not min-width: a fixed width (not min-width) is what stops
-   the label resizing as its text changes and shoving the arrows beside it
-   left/right on every step. The year label only ever shows 4 digits (same
-   width every time regardless of which year), so it gets a much narrower
-   fixed width than the month label needs for "September". */
-.calendar-year-label, .calendar-month-label{
-	font-size: 20px; font-weight: bold; color: var(--five);
-	background-color: var(--glass); border: 1px solid var(--glass-border);
-	padding: 6px 18px; border-radius: var(--radius-full);
-	cursor: pointer; text-align: center; white-space: nowrap;
-	transition: background-color 0.2s, border-color 0.2s;
+.calendar-month-tick.has-launch::after{background: var(--calendar-gold);}
+.calendar-month-strip .calendar-month-tick[aria-pressed="true"]{
+	background: #293654; color: #fff4dd;
 }
-.calendar-year-label{width: 92px;}
-.calendar-month-label{width: 160px;}
-.calendar-year-label:hover, .calendar-month-label:hover{background-color: var(--glass-hover); border-color: var(--glass-border-hover);}
-/* A real popover, not a native <select> — lets jumping from one end of the
-   2020-to-current+2 range to the other take one click instead of stepping
-   through every year with the prev/next arrows. */
-.calendar-year-popover{
-	position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%);
-	z-index: 10;
-	display: flex; flex-direction: column; gap: 2px;
-	max-height: 240px; overflow-y: auto;
-	padding: 6px; border-radius: var(--radius-md);
-	background-color: rgba(13, 13, 20, 0.92); border: 1px solid var(--glass-border);
-	backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-	box-shadow: 0 14px 30px rgba(0,0,0,0.4);
-	/* Same thin custom scrollbar as .char-search-results/.char-panel-content
-	   (style.css) — reusing the one already-established recipe rather than
-	   a third slightly-different one. */
-	scrollbar-width: thin; scrollbar-color: var(--glass-border-hover) transparent;
+.calendar-month-strip .calendar-month-tick[aria-current="date"]{
+	border-color: var(--calendar-gold); color: var(--calendar-gold);
 }
-.calendar-year-popover::-webkit-scrollbar{width: 6px;}
-.calendar-year-popover::-webkit-scrollbar-track{background: transparent;}
-.calendar-year-popover::-webkit-scrollbar-thumb{background-color: var(--glass-border-hover); border-radius: var(--radius-full);}
-.calendar-year-popover::-webkit-scrollbar-thumb:hover{background-color: var(--four);}
-/* Author-origin `display:flex` above always beats the UA stylesheet's
-   `[hidden]{display:none}` in the cascade regardless of specificity (origin
-   is checked before specificity) — without this, toggling the `hidden`
-   attribute in JS silently does nothing visually; the popover still fully
-   renders and paints, just not reachable via normal layout flow assumptions.
-   [hidden] here has higher specificity than the bare class alone, so it
-   correctly wins back over. */
-.calendar-year-popover[hidden]{display: none;}
-.calendar-year-option{
-	font-size: 14px; font-weight: bold; color: var(--text-dim);
-	background: none; border: none; border-radius: var(--radius-sm);
-	padding: 7px 26px; cursor: pointer; text-align: center;
-	transition: background-color 0.15s, color 0.15s;
-}
-.calendar-year-option:hover{background-color: var(--glass-hover); color: var(--text);}
-.calendar-year-option.is-active{color: var(--five); background-color: rgba(255, 194, 71, 0.12);}
-
-/* The bottom stepper's popover opens upward instead of down — this one
-   sits right above the footer, so opening downward the same way the top
-   stepper does would push it toward (or past) the footer instead of over
-   content the reader's already scrolled through. */
-.calendar-year-stepper.is-bottom{margin-top: 28px;}
-.calendar-year-stepper.is-bottom .calendar-year-popover{
-	top: auto; bottom: calc(100% + 8px);
-}
-
-/* ---------- month view (desktop-only zoom mode) ---------- */
-/* Hidden below 900px — Month view's whole benefit (more room per cell) is
-   moot on mobile, where the year-view already collapses to one full-width
-   month per row. */
-.calendar-view-toggle{display: none;}
-@media (min-width: 900px){
-	.calendar-view-toggle{display: flex; justify-content: center; margin-top: 24px;}
-}
-.calendar-view-toggle-inner{
-	display: flex; gap: 2px; padding: 3px;
-	background-color: var(--glass); border: 1px solid var(--glass-border);
-	border-radius: var(--radius-full);
-}
-.calendar-view-toggle-btn{
-	font-size: 12.5px; font-weight: bold; color: var(--text-dim);
-	background: none; border: none;
-	padding: 6px 18px; border-radius: var(--radius-full);
-	cursor: pointer; transition: background-color 0.2s, color 0.2s, box-shadow 0.2s;
-}
-/* Same "this is the active view" language as .page-nav-link.is-active
-   (style.css) — reused so the toggle reads consistently with the site's
-   own nav rather than inventing a second "active" convention. */
-.calendar-view-toggle-btn.is-active{
-	color: var(--five); background-color: var(--glass-hover);
-	box-shadow: 0 0 10px -2px var(--five-glow);
-}
-
-/* Only one instance (unlike the year-stepper's top+bottom pair) — hidden
-   by default, shown only in month mode; the year-steppers do the reverse. */
-.calendar-month-stepper{display: none;}
-/* position+z-index for the exact same reason .calendar-year-stepper has
-   it — the reveal animation's animation-fill-mode:both leaves a lingering
-   transform:translateY(0) once it finishes, which promotes this into its
-   own stacking context and traps the month-popover's z-index:10 inside it,
-   unable to rise above #calendarMonthGrid otherwise. */
-#calendarRoot.is-month-view .calendar-month-stepper{
-	position: relative; z-index: 5;
-	display: flex; align-items: center; justify-content: center; gap: 24px;
-	margin-top: 28px;
-}
-#calendarRoot.is-month-view .calendar-year-stepper{display: none;}
-/* One group for month, one for year — a bigger gap between the two groups
-   (above) than within one (here) is what reads as "two independent
-   controls" rather than one long, ambiguous row of arrows. A thin divider
-   in that gap (not extra spacing — centered in the existing 24px gap via
-   a negative offset) makes the split unambiguous at a glance too. */
-.calendar-stepper-group{display: flex; align-items: center; gap: 14px; position: relative;}
-.calendar-stepper-group + .calendar-stepper-group::before{
-	content: ''; position: absolute; left: -12px; top: 50%; transform: translateY(-50%);
-	width: 1px; height: 22px; background-color: var(--glass-border-hover);
-}
-.calendar-month-label-wrap{position: relative;}
-/* Same recipe as .calendar-year-popover — just a 12-month grid instead of
-   a flat year list. No year sub-header here: year is its own group right
-   next to this one (see .calendar-stepper-group above), so this popover
-   only ever needs to show the current year's months. */
-.calendar-month-popover{
-	position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%);
-	z-index: 10;
-	padding: 10px; border-radius: var(--radius-md);
-	background-color: rgba(13, 13, 20, 0.92); border: 1px solid var(--glass-border);
-	backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-	box-shadow: 0 14px 30px rgba(0,0,0,0.4);
-}
-/* Same cascade-origin gotcha as .calendar-year-popover[hidden] — author
-   display:flex would otherwise beat the UA [hidden]{display:none}. */
-.calendar-month-popover[hidden]{display: none;}
-.calendar-month-popover-grid{display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; width: 168px;}
-.calendar-month-popover-option{
-	font-size: 13px; font-weight: bold; color: var(--text-dim);
-	background: none; border: none; border-radius: var(--radius-sm);
-	padding: 8px 4px; cursor: pointer; text-align: center;
-	transition: background-color 0.15s, color 0.15s;
-}
-.calendar-month-popover-option:hover{background-color: var(--glass-hover); color: var(--text);}
-.calendar-month-popover-option.is-active{color: var(--five); background-color: rgba(255, 194, 71, 0.12);}
 
 /* ---------- month grid ---------- */
 .calendar-month-grid{
-	display: grid; grid-template-columns: 1fr; gap: 16px;
-	margin-top: 28px;
+	display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px;
+	margin-top: 14px;
 }
-@media (min-width: 600px){ .calendar-month-grid{grid-template-columns: repeat(2, 1fr);} }
-@media (min-width: 900px){ .calendar-month-grid{grid-template-columns: repeat(3, 1fr); gap: 18px;} }
-
+@media (min-width: 600px){
+	.calendar-month-grid{grid-template-columns: repeat(2, minmax(0, 1fr));}
+}
+@media (min-width: 900px){
+	.calendar-month-grid{grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;}
+}
 .calendar-month-card{
-	padding: 16px; background-color: var(--glass); border: 1px solid var(--glass-border);
-	border-radius: var(--radius-md);
-	backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-	transition: background-color 0.25s, border-color 0.25s;
+	min-width: 0; padding: clamp(9px, 1.3vw, 18px);
+	background: linear-gradient(150deg, #1a243e, #11182b);
+	border: 1px solid var(--calendar-border); border-radius: 12px;
 }
-.calendar-month-card:hover{background-color: var(--glass-hover); border-color: var(--glass-border-hover);}
-/* One big card instead of 12 small ones reads more like primary page
-   content than a secondary card, so it gets --radius-lg (see style.css's
-   radius scale) and a bit more breathing room than the compact cards. */
-.calendar-month-card.is-big{padding: 20px; border-radius: var(--radius-lg);}
-.calendar-month-title{font-size: 15px; font-weight: bold; color: var(--text); margin-bottom: 8px;}
-
-.calendar-weekday-row, .calendar-day-grid{display: grid; grid-template-columns: repeat(7, 1fr);}
+.calendar-month-card.is-big{padding: clamp(12px, 1.6vw, 22px);}
+.calendar-month-header{
+	display: flex; justify-content: space-between; align-items: center;
+	gap: 8px; margin-bottom: 10px;
+}
+.calendar-month-title{font: 400 clamp(23px, 2.5vw, 34px)/1.1 Georgia, serif; color: #f4eee4;}
+.calendar-open-month{
+	display: grid; place-items: center; width: 32px; height: 32px;
+	border: 1px solid var(--calendar-border); border-radius: 6px;
+	background: #141c31; color: var(--calendar-gold); cursor: pointer;
+}
+.calendar-open-month:hover{border-color: var(--calendar-gold);}
+.calendar-weekday-row, .calendar-day-grid{display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));}
 /* One shared bar spans the whole row, rather than a bordered chip per
    letter — at the compact grid's card width, 7 separate boxes packed at a
    2px gap read as a cramped, checkered strip. A single bar still reads as
@@ -253,7 +133,7 @@
 	background-color: var(--glass);
 }
 .calendar-weekday-letter{
-	font-size: 10px; font-weight: bold; color: var(--text-dim); text-align: center;
+	font-size: 11px; font-weight: 650; color: var(--calendar-muted); text-align: center;
 	letter-spacing: 0.5px;
 }
 .calendar-day-grid{gap: 2px;}
@@ -262,7 +142,7 @@
    carries a version-launch label, but freed from being forced square, so
    there's real vertical room for that label beneath the day number. */
 .calendar-day-cell{
-	position: relative; height: 48px;
+	position: relative; height: 40px;
 	border-radius: var(--radius-sm);
 	border: 1px solid transparent;
 }
@@ -271,11 +151,11 @@
    see the comment in calendar.js's buildMonthCard for why a corner-
    positioned dot read as ambiguous at this cell width. */
 .calendar-day-top{
-	position: absolute; top: 3px; left: 5px; right: 5px;
-	display: flex; align-items: center; gap: 4px;
+	position: absolute; top: 4px; left: 3px; right: 2px;
+	display: flex; align-items: center; gap: 3px;
 }
 .calendar-day-number{
-	font-size: 10px; color: var(--text-dim); font-variant-numeric: tabular-nums;
+	font-size: 11px; color: var(--calendar-muted); font-variant-numeric: tabular-nums;
 }
 /* Border/background only shows up on a day that actually has something on
    it — with ~8-9 launches a year against 365 days, bordering every cell
@@ -283,7 +163,7 @@
    grid read as busy. The border itself becomes the "something is here"
    signal instead of uniform chrome. */
 .calendar-day-cell.has-event{
-	border-color: var(--glass-border-hover); background-color: var(--glass);
+	border-color: rgba(246, 215, 152, 0.42); background-color: rgba(246, 215, 152, 0.08);
 }
 /* bottom:4px used to anchor this right at the cell's true bottom edge, not
    centered in the space left over below the day number at all — this sits
@@ -291,8 +171,8 @@
    exact midpoint, since optically-centered content tends to want to sit
    a little above true mathematical center, not dead on it). */
 .calendar-day-event{
-	position: absolute; left: 0; right: 0; bottom: 12px;
-	font-size: 10.5px; font-weight: bold; color: var(--five); text-align: center;
+	position: absolute; left: 0; right: 0; bottom: 4px;
+	font-size: 10.5px; font-weight: bold; color: var(--calendar-gold); text-align: center;
 }
 /* Same "current/live" gold language as the header's brand dot and the
    Timeline's patch-marker ripple. A border/wash here instead of the old
@@ -301,7 +181,7 @@
    cleanly with .has-event above (a version launching exactly today) rather
    than the two fighting over the same filled background. */
 .calendar-day-cell.is-today{
-	border-color: var(--five-glow); background-color: rgba(255, 194, 71, 0.14);
+	border-color: var(--calendar-gold); background-color: rgba(246, 215, 152, 0.18);
 }
 .calendar-day-cell.is-today .calendar-day-number{color: var(--five); font-weight: bold;}
 
@@ -379,70 +259,76 @@
 	color: var(--text-dim); opacity: 0.7;
 }
 
-/* Day panel's debut list — each character gets a small "trading card" of
-   their own: their namecard art as the background (same technique as the
-   character panel's header, app.js openCharPanel — just a left-weighted
-   scrim instead of top/bottom, since namecards are wide/short (672x320)
-   rather than the header's tall aspect), with the same is-release avatar
-   ring style used everywhere else on the site a debut/release is called
-   out. Named after "card," not "appear" (style.css's .char-appear-*), since
-   a list here is several different characters on one day rather than one
-   character's own history. Birthdays deliberately don't use this — see
-   .calendar-birthday-row below. */
-/* The date is always this small corner label now — on a launch day the
-   version takes over .detail-panel-name's big centered role (style.css)
-   instead; .detail-panel-header already promotes every direct child to
-   position:relative/z-index:1 (style.css), so overriding position:absolute
-   here is enough to place it without fighting that. Top-left, matching the
-   day-cell's own day-number corner convention elsewhere on this page. */
-.calendar-panel-date-corner{
-	position: absolute; top: 16px; left: 20px;
-	font-size: 11px; color: var(--text-dim); font-weight: normal;
+/* Day view only; the character view keeps its shared namecard header. */
+.calendar-detail-panel .detail-panel-back{
+	width: auto; min-height: 32px; padding-inline: 8px; gap: 4px;
+	border-radius: 6px; white-space: nowrap; color: #f6d798;
+	font: 600 12px/1.2 system-ui, sans-serif;
 }
-.calendar-panel-version-num{
-	font-size: 13px; color: var(--text-dim);
-	text-shadow: 0 1px 8px rgba(0,0,0,0.7);
+.calendar-detail-panel .detail-panel-back:focus-visible{
+	outline: 2px solid #f6d798; outline-offset: 2px;
 }
-/* Applied when there's no launch (and so no region art or big centered
-   text) to fill the shared 200px min-height — without this, the ~345 days
-   a year that land here would show a big, mostly-empty dark box under a
-   tiny corner date instead of a compact, intentional-looking header. */
-.detail-panel-header.is-compact{min-height: 64px;}
-
-.calendar-day-card-list{display: flex; flex-direction: column; gap: 12px; margin-top: 14px;}
-
-/* Timeline's own phase-card (style.css) is designed for a multi-column flex
-   row, with row->column stacking (and the Chronicled/Lightrace 4-star wrap
-   fix) gated behind viewport-width media queries. The day panel's own
-   container is always narrow (max ~560px, see style.css's popup width)
-   regardless of the actual viewport — a 1280px-wide screen with this
-   narrow popup would never trigger those media queries, hitting the exact
-   overflow bug they exist to fix. So .calendar-phase-card (buildPhaseCard,
-   calendar.js) forces the stacked layout unconditionally instead of
-   relying on viewport width at all. */
-.calendar-phase-card .phase-card-body{flex-direction: column; align-items: stretch; gap: 12px;}
-.calendar-phase-card .phase-divider{width: 100%; height: 1px; align-self: auto;}
-/* Left-aligned, wrapping rows — unlike Timeline's own phase cards, this
-   page's buildPhaseCard() (calendar.js) never column-splits the 4-star
-   group, so Timeline's centered/column-split CSS doesn't apply here.
-   .phase-five-group is already row+flex-wrap by default (style.css); only
-   needs pinning to the left instead of Timeline's centered variant-only
-   rule. .phase-four-group defaults to a *column* (a vertical stacked list)
-   for a plain phase on Timeline — forced to row+wrap here unconditionally,
-   for every variant, not just chronicled/lightrace. */
-/* max-width:none overrides a leftover from Timeline's own
-   .is-chronicled/.is-lightrace .phase-five-group rule (style.css) — that
-   340px cap still applies here too (same class still present on the
-   element), and without an explicit override it's what was forcing an
-   early wrap regardless of the day panel's actual available width. */
-.calendar-phase-card .phase-five-group{width: 100%; max-width: none; justify-content: flex-start;}
-.calendar-phase-card .phase-four-group{
-	width: 100%; display: flex; flex-direction: row; flex-wrap: wrap;
-	align-items: center; justify-content: flex-start; gap: 10px 20px;
+@media (max-width: 768px){
+	.calendar-detail-panel .detail-panel-grabber{width: 100px;}
 }
+/* The day is a single scrolling page inside the dialog. */
+.calendar-day-view{
+	flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain;
+	scrollbar-width: thin; scrollbar-color: var(--glass-border-hover) transparent;
+	padding: 10px clamp(12px, 2.5vw, 24px) 24px;
+}
+.calendar-day-masthead{
+	display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center;
+	gap: clamp(12px, 3vw, 24px);
+}
+.calendar-day-masthead.has-launch, .calendar-day-masthead.is-empty{
+	padding: clamp(10px, 2.4vw, 18px); border-radius: 12px; border: 1px solid #59617a;
+	background: linear-gradient(100deg, rgba(22, 29, 46, 0.98) 24%, rgba(22, 29, 46, 0.76) 100%),
+		var(--day-region, none) center / cover, #1b263e;
+}
+.calendar-date-tile{
+	display: grid; justify-items: center; gap: 2px; min-width: 60px; padding: 5px 6px;
+	border-radius: 6px; background: #f1ddba; color: #2a2430;
+}
+.calendar-date-tile span{font-size: 10px; font-weight: 700; line-height: 1.2;}
+.calendar-date-tile span:first-child{text-transform: uppercase; letter-spacing: 0.04em;}
+.calendar-date-tile strong{font: 400 clamp(28px, 4.5vw, 36px)/0.95 Georgia, serif;}
+.calendar-day-launch{display: grid; gap: 4px; min-width: 0;}
+.calendar-day-patch-title{
+	color: #f4eee4; font: 400 clamp(23px, 4vw, 38px)/1.08 Georgia, serif;
+	overflow-wrap: anywhere;
+}
+.calendar-day-launch-label{color: #f6d798; font-size: 12px; font-weight: 650;}
+.calendar-panel-section{margin-top: 18px;}
+.calendar-panel-section h3{color: #f4eee4; font: 400 23px/1.12 Georgia, serif;}
+.calendar-lineup{
+	--lineup-accent: #aebcdb;
+	display: grid; gap: 10px; margin-top: 8px; padding: 10px 12px;
+	border: 1px solid var(--glass-border); border-inline-start: 2px solid var(--lineup-accent);
+	border-radius: 8px; background: #151b2d;
+}
+.calendar-lineup.is-chronicled{--lineup-accent: var(--chronicled);}
+.calendar-lineup.is-lightrace{--lineup-accent: var(--lightrace);}
+.calendar-lineup-heading{
+	display: flex; justify-content: space-between; align-items: baseline; gap: 4px 10px; flex-wrap: wrap;
+}
+.calendar-lineup-heading h4{color: var(--lineup-accent); font-size: 13px; font-weight: 650;}
+.calendar-lineup-caption{color: #f6d798; font-size: 11px; font-weight: 700;}
+.calendar-lineup-debuts{display: grid; gap: 5px;}
+.calendar-lineup-roster{display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;}
+.calendar-lineup-roster .char-trigger{
+	flex-direction: row; flex-wrap: wrap; margin: 0; padding: 4px; gap: 6px;
+}
+.calendar-lineup-roster .phase-five-text{align-items: flex-start;}
+.calendar-lineup-roster .char-name{color: #e3e7f0; opacity: 1;}
+.calendar-lineup-roster .phase-face-lg{width: 38px; height: 38px;}
+.calendar-lineup-summary, .calendar-day-empty{color: #bdc7dc; font-size: 12px; line-height: 1.45;}
+.calendar-day-empty{font-weight: 650;}
+.calendar-day-masthead .calendar-almanac-link{margin-top: 4px;}
+.calendar-almanac-link{display: inline-block; margin-top: 10px;}
 .calendar-day-card{
 	position: relative; display: flex; align-items: center; gap: 14px;
-	min-height: 88px; padding: 14px 18px;
+	min-height: 60px; padding: 8px 12px;
 	border-radius: var(--radius-md); border: 1px solid var(--glass-border);
 	/* Clips the art layer's hover zoom to the rounded shape — as a side
 	   effect this also avoids the old background+border-radius seam bug
@@ -478,7 +364,8 @@
    AGENTS.md's paint-order note, just triggered by position:absolute
    siblings instead of a transform. */
 .calendar-day-card-info, .calendar-day-card .avatar-wrap{position: relative; z-index: 1;}
-.calendar-day-card-info{display: flex; flex-direction: column; gap: 8px; min-width: 0;}
+.calendar-day-card .phase-face-lg{width: 42px; height: 42px;}
+.calendar-day-card-info{display: flex; flex-direction: column; gap: 4px; min-width: 0;}
 .calendar-day-card-name{font-size: 16px; font-weight: bold; color: var(--text); text-shadow: 0 1px 4px rgba(0,0,0,0.6);}
 .calendar-day-card-badges{display: flex; align-items: center; gap: 8px; flex-wrap: wrap;}
 .calendar-day-card-element{width: 18px; height: 18px; flex-shrink: 0; filter: drop-shadow(0 1px 3px rgba(0,0,0,0.6));}
@@ -489,7 +376,7 @@
    char-face-sm in style.css), just sized for this list and always the
    --birthday accent rather than a rarity color, since the point here is
    "this is a birthday," not which rarity the character happens to be. */
-.calendar-birthday-row{display: flex; flex-wrap: wrap; gap: 16px 14px; margin-top: 14px;}
+.calendar-birthday-row{display: flex; flex-wrap: wrap; gap: 16px 14px; margin-top: 10px;}
 .calendar-birthday-chip{display: flex; flex-direction: column; align-items: center; gap: 6px; width: 68px; cursor: pointer;}
 .calendar-birthday-face{
 	width: 46px; height: 46px; border-radius: 50%; object-fit: contain; flex-shrink: 0;
@@ -520,3 +407,30 @@
    a dimmed backdrop (style.css), so unlike the old side-drawer version,
    .calendar-root (and .timeline-root) no longer need a nudge to stay clear
    of it — nothing to push aside when the panel floats in the middle. */
+
+.calendar-toolbar[hidden]{display: none;}
+
+.calendar-agenda-launch{display: none;}
+@media (max-width: 768px){
+	#calendarMonthGrid.is-month-mode .calendar-weekday-row{display: none;}
+	#calendarMonthGrid.is-month-mode .calendar-day-grid{grid-template-columns: minmax(0, 1fr); gap: 5px;}
+	.calendar-day-cell.is-big{display: grid; grid-template-columns: 54px minmax(0, 1fr); height: auto; min-height: 44px;}
+	.calendar-day-cell.is-big.is-empty,
+	.calendar-day-cell.is-big:not(.has-event, .has-launch, .is-today, .is-agenda-target, :has(.is-birthday)){display: none;}
+	.calendar-day-cell.is-big .calendar-day-top{
+		position: static; align-self: start; flex-wrap: wrap; padding: 8px 5px;
+	}
+	.calendar-day-cell.is-big .calendar-day-body{
+		position: static; min-width: 0; padding: 8px 5px; overflow: visible;
+	}
+	.calendar-day-cell.is-big .calendar-day-badge{max-width: 100%; overflow-wrap: anywhere;}
+	.calendar-agenda-launch{display: block; color: var(--calendar-gold); font-size: 14px;}
+}
+
+.calendar-panel-date-link{
+	width: fit-content; color: #f6d798; font: 500 12px/1.35 system-ui, sans-serif;
+	text-underline-offset: 3px;
+}
+.calendar-panel-date-link:focus-visible{outline: 2px solid #f6d798; outline-offset: 3px;}
+#charSearch[hidden]{display: none;}
+.calendar-detail-panel .detail-panel-mobile-bar .detail-panel-close{grid-column: 3; justify-self: end;}

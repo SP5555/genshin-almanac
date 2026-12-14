@@ -1,9 +1,30 @@
-// Site-wide chrome that every page runs unconditionally: the back-to-top
-// button and the header brand's live-status dot. Importing this module for
-// its side effects is enough — same as the unconditional calls at the
-// bottom of the old shared.js.
 import { previewNow, liveBannerState, isLocalDevHost } from "./dates.js";
 import { smoothScrollY } from "./scroll.js";
+import { loadJSON } from "./data.js";
+
+const pages = [
+	{ id: "timeline", url: "timeline.html", label: "Timeline" },
+	{ id: "calendar", url: "calendar.html", label: "Calendar" },
+	{ id: "clocks", url: "clocks.html", label: "Server Clocks" },
+];
+
+function renderHeader() {
+	const header = document.querySelector(".site-header[data-page]");
+	if (!header) return;
+	const currentPage = header.dataset.page;
+	header.innerHTML = `
+		<div class="site-header-inner container">
+			<a href="index.html" class="site-brand"${currentPage === "landing" ? ' aria-current="page"' : ""}>
+				<span class="site-brand-mark" aria-hidden="true">✧</span>
+				<span class="site-brand-name">Genshin Almanac<span id="brandLiveDot" class="brand-live-dot" aria-hidden="true"></span></span>
+			</a>
+			<nav class="page-nav" aria-label="Main navigation">
+				${pages.map(({ id, url, label }) => `
+					<a href="${url}" class="page-nav-link"${currentPage === id ? ' aria-current="page"' : ""}>${label}</a>
+				`).join("")}
+			</nav>
+		</div>`;
+}
 
 function initBackToTop() {
 	let btn = document.getElementById("backToTop");
@@ -21,9 +42,7 @@ async function initBrandLivePulse() {
 	let dot = document.getElementById("brandLiveDot");
 	if (!dot) return;
 	try {
-		let res = await fetch("data/versions.json");
-		if (!res.ok) return;
-		let data = await res.json();
+		let data = await loadJSON("data/versions.json");
 		let live = liveBannerState(data, previewNow().getTime());
 		if (live.isLive) {
 			dot.classList.add("is-live");
@@ -34,6 +53,7 @@ async function initBrandLivePulse() {
 	}
 }
 
+renderHeader();
 initBackToTop();
 initBrandLivePulse();
 preserveFakeDateOnLinks();

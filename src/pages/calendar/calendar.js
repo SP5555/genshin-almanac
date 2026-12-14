@@ -1,12 +1,12 @@
 import "../../shared/chrome.js";
 import { faceImg, joinNames, rarityBadge, onDelegatedActivate, namecardPath } from "../../shared/dom.js";
-import { getPhaseStartDate, countAppearancesThrough, previewNow } from "../../shared/dates.js";
-import { swapWithFade, initPanelGrabberDrag } from "../../shared/panel.js";
-import { buildCharacterHeader } from "../../shared/glow.js";
+import { previewNow } from "../../shared/dates.js";
+import { swapWithFade, createDetailDialog, initPanelGrabberDrag } from "../../shared/panel.js";
+import { buildCharacterDetails } from "../../shared/character-details.js";
+import { loadJSON } from "../../shared/data.js";
 import { initCharSearch } from "../../shared/search.js";
-import { buildAppearanceRow } from "../../shared/appearance-row.js";
 import { unpackCharacters, titlesFromVersions } from "../../shared/characters.js";
-import { isFullRoster, listedNames } from "../../shared/roster.js";
+import { buildBannerHistory } from "../../shared/banner-history.js";
 import { smoothScrollToEl } from "../../shared/scroll.js";
 
 // Year-view calendar — the same banner history as a spreadsheet-shaped grid
@@ -29,8 +29,7 @@ function clampYear(year) {
 	return Math.min(calendarMaxYear(), Math.max(CALENDAR_MIN_YEAR, year));
 }
 
-// One `date` param, precision is the view: `2021` year, `2021-02` month
-// (desktop), `2021-02-03` that day (jump + open the panel). `year=` still
+// One `date` param: year, month, or day (jump + open the panel). `year=` still
 // reads for old bookmarks, then rewrite drops it. fakeDate stays separate
 // — that's "what time it is", not "where you're looking."
 function parseCalendarDateParam(raw) {
@@ -53,11 +52,7 @@ function parseCalendarDateParam(raw) {
 
 function calendarDateParam() {
 	if (panelStack[0] && panelStack[0].type === "day") return panelStack[0].isoDate;
-	// Below 900px we show year view but can still remember YYYY-MM so a
-	// wider window restores month. An explicit Year toggle (viewMode year
-	// while month view is available) drops down to YYYY.
-	let holdMonth = currentMonth !== undefined && (viewMode === "month" || !isMonthViewAvailable());
-	if (holdMonth) return `${currentYear}-${String(currentMonth + 1).padStart(2, "0")}`;
+	if (viewMode === "month" && currentMonth !== undefined) return `${currentYear}-${String(currentMonth + 1).padStart(2, "0")}`;
 	return String(currentYear);
 }
 
@@ -74,49 +69,7 @@ let versionLaunches = new Map();
 // panel's region-art header.
 let versionMeta = {};
 let versionTitles = {};
-// "YYYY-MM-DD" -> {five: [names], four: [names]}, every character's true
-// first appearance. Built once at bootstrap (buildDebutsByDate).
 let debutsByDate = new Map();
-
-// Mirrors timeline.js's realPhaseCount logic (filler phases don't consume a
-// phase number) so labels match what the Timeline would call the same phase.
-function getPhaseLabel(entry, phaseIndex, phaseNotes) {
-	let isFiller = i => !!(phaseNotes[`${entry.version}-${i + 1}`] || {}).filler;
-	if (isFiller(phaseIndex)) return "Filler";
-	let realCount = 0;
-	for (let i = 0; i <= phaseIndex; i++) {
-		if (!isFiller(i)) realCount++;
-	}
-	return `Phase ${realCount}`;
-}
-
-// Same "first appearance = debut" rule as landing.js's getDebuts(), but
-// per-phase since a version's phases can land on different calendar days.
-function buildDebutsByDate(data, notes, phaseNotes) {
-	let map = new Map();
-	for (let vi = 0; vi < data.length; vi++) {
-		let entry = data[vi];
-		for (let pi = 0; pi < entry.banner.length; pi++) {
-			let phase = entry.banner[pi];
-			let five = [];
-			let four = [];
-			for (let rarity of ["5", "4"]) {
-				let bucket = rarity === "5" ? five : four;
-				for (let name of listedNames(phase[rarity])) {
-					let charNotes = notes[name] || {};
-					if (charNotes.preexisting) continue;
-					if (countAppearancesThrough(data, vi, pi, name) === 1) {
-						bucket.push({ name, rateDown: !!charNotes.rateDown });
-					}
-				}
-			}
-			if (five.length === 0 && four.length === 0) continue;
-			let date = getPhaseStartDate(entry, pi, phaseNotes);
-			map.set(date, { version: entry.version, phaseLabel: getPhaseLabel(entry, pi, phaseNotes), five, four });
-		}
-	}
-	return map;
-}
 
 // Character name -> element, for the day-panel card's element icon.
 let characterElements = {};
@@ -126,7 +79,7 @@ let characterRarity = {};
 // direct lookup. Feb 29 needs no special-casing — buildMonthCard only ever
 // creates that cell in real leap years.
 let birthdaysByMonthDay = new Map();
-// Character name -> "YYYY-MM-DD" (see buildCharacterDebutDate below).
+// First regular banner date or launch date for preexisting characters.
 let characterDebutDate = {};
 // character-notes flags now live on characters.json — kept at module scope since
 // renderCharacterPanel() needs it too, not just the build functions below.
@@ -134,48 +87,10 @@ let characterNotes = {};
 // Character name -> array of alternate names, for the shared char-search
 // (see initCharSearch() in src/shared/search.js — same data Timeline's search uses).
 let characterAliases = {};
-// Character name -> ordered list of every appearance, a pure-data mirror
-// of timeline.js's characterIndex (see buildCharacterAppearances below).
+// Derived once from the shared banner history at startup.
 let characterAppearances = {};
-// "YYYY-MM-DD" -> {version, phaseLabel, variant, five: [...], four: [...]}
-// — every character featured on that date's phase, not just those debuting
-// (unlike debutsByDate above). Grouped from characterAppearances rather
-// than its own scan, so a jump/click landing on a pure-rerun, Chronicled,
-// or Lightrace phase date still shows real content instead of an empty
-// panel. Doesn't drive the day-cell dots — those stay debut-only
-// (debutsByDate), a deliberate call to keep the mini-grid calm rather than
-// mark every rerun.
+let appearanceDateRange;
 let bannersByDate = new Map();
-
-// Walks every rarity slot, not just banner[] — a character can be
-// preexisting and only ever reran on an extra banner (e.g. Diluc, Jean:
-// real 5-stars with no regular featured phase in versions.json). "*"
-// slots contribute no names (the full-roster summary is presentation,
-// not an appearance list).
-function buildCharacterRarity(data) {
-	let map = {};
-	function record(name, rarity) {
-		if (!(name in map)) map[name] = rarity;
-	}
-	for (let entry of data) {
-		for (let phase of entry.banner) {
-			for (let rarity of ["5", "4"]) {
-				for (let name of listedNames(phase[rarity])) record(name, rarity);
-			}
-		}
-		if (entry.chronicled) {
-			for (let rarity of ["5", "4"]) {
-				for (let name of listedNames(entry.chronicled[rarity])) record(name, rarity);
-			}
-		}
-		if (entry.lightrace) {
-			for (let rarity of ["5", "4"]) {
-				for (let name of listedNames(entry.lightrace[rarity])) record(name, rarity);
-			}
-		}
-	}
-	return map;
-}
 
 function buildBirthdaysByMonthDay(birthdays) {
 	let map = new Map();
@@ -187,115 +102,6 @@ function buildBirthdaysByMonthDay(birthdays) {
 	return map;
 }
 
-// A character's own birthday shouldn't show before they existed. Full
-// dates, not just years — a year-only cutoff let a birthday land before the
-// actual debut within that same year (caught via the 11 "preexisting"
-// 1.0-launch characters, whose birthdays could precede the real Sep 28
-// launch). Preexisting characters use that real 1.0 launch date instead of
-// their eventual banner date.
-function buildCharacterDebutDate(data, phaseNotes, notes) {
-	let map = {};
-	for (let entry of data) {
-		for (let pi = 0; pi < entry.banner.length; pi++) {
-			let phase = entry.banner[pi];
-			let date = getPhaseStartDate(entry, pi, phaseNotes);
-			for (let rarity of ["5", "4"]) {
-				for (let name of listedNames(phase[rarity])) {
-					if (!(name in map)) map[name] = date;
-				}
-			}
-		}
-	}
-	let launchDate = data[0].date;
-	for (let name of Object.keys(notes)) {
-		if (notes[name].preexisting) map[name] = launchDate;
-	}
-	return map;
-}
-
-// Pure-data mirror of timeline.js's characterIndex — built here instead of
-// reusing timeline.js's, since that only exists as a side effect of rendering
-// the entire Timeline DOM (see AGENTS.md's Multi-page architecture note).
-// Processes phases/chronicled/lightrace in the same per-version order as
-// timeline.js's buildPatchRow, so rerun counts line up identically.
-function buildCharacterAppearances(data, notes, phaseNotes) {
-	let index = {};
-	let counts = {};
-	function record(character, rarity, version, phaseLabel, isFiller, variant, date, allFour) {
-		let charNotes = notes[character] || {};
-		counts[character] = (counts[character] || 0) + 1;
-		let count = counts[character];
-		let isRelease = !charNotes.preexisting && count === 1;
-		(index[character] = index[character] || []).push({
-			version, phaseLabel, rarity, isRelease, rerun: count - 1,
-			rateDown: !!charNotes.rateDown, preexisting: !!charNotes.preexisting, isFiller, variant, date,
-			allFour: !!allFour
-		});
-	}
-	for (let entry of data) {
-		for (let pi = 0; pi < entry.banner.length; pi++) {
-			let phase = entry.banner[pi];
-			let phaseLabel = getPhaseLabel(entry, pi, phaseNotes);
-			let date = getPhaseStartDate(entry, pi, phaseNotes);
-			let allFour = isFullRoster(phase["4"]);
-			for (let rarity of ["5", "4"]) {
-				for (let name of listedNames(phase[rarity])) record(name, rarity, entry.version, phaseLabel, phaseLabel === "Filler", null, date, allFour);
-			}
-		}
-		if (entry.chronicled) {
-			let c = entry.chronicled;
-			// No exact chronicled-banner date is tracked anywhere on this site —
-			// reusing the parent phase's own start date is the closest real anchor.
-			let date = getPhaseStartDate(entry, c.phase - 1, phaseNotes);
-			let label = `Chronicled Wish — ${c.theme}`;
-			let allFour = isFullRoster(c["4"]);
-			for (let rarity of ["5", "4"]) {
-				for (let name of listedNames(c[rarity])) record(name, rarity, entry.version, label, false, "chronicled", date, allFour);
-			}
-		}
-		if (entry.lightrace) {
-			let l = entry.lightrace;
-			let date = getPhaseStartDate(entry, l.phase - 1, phaseNotes);
-			let allFour = isFullRoster(l["4"]);
-			for (let rarity of ["5", "4"]) {
-				for (let name of listedNames(l[rarity])) record(name, rarity, entry.version, "Lightrace Wish", false, "lightrace", date, allFour);
-			}
-		}
-	}
-	return index;
-}
-
-// One date can host more than one distinct banner — Chronicled/Lightrace
-// share their parent phase's exact date by design (see
-// buildCharacterAppearances), and timeline.js's own insertAfterPhase already
-// anticipates a version with both attached to the same phase. Grouping by
-// date alone would merge unrelated banners together, so each date maps to
-// an array of groups, keyed by (version, phaseLabel) within that date.
-function buildBannersByDate(appearances) {
-	let byDate = new Map();
-	for (let name of Object.keys(appearances)) {
-		for (let entry of appearances[name]) {
-			if (!byDate.has(entry.date)) byDate.set(entry.date, new Map());
-			let groups = byDate.get(entry.date);
-			let key = `${entry.version}|${entry.phaseLabel}`;
-			if (!groups.has(key)) {
-				groups.set(key, { version: entry.version, phaseLabel: entry.phaseLabel, variant: entry.variant, date: entry.date, five: [], four: [], allFour: false });
-			}
-			let group = groups.get(key);
-			if (entry.allFour) group.allFour = true;
-			(entry.rarity === "5" ? group.five : group.four).push({
-				name, isRelease: entry.isRelease, rerun: entry.rerun, rateDown: entry.rateDown, preexisting: entry.preexisting
-			});
-		}
-	}
-	let map = new Map();
-	for (let [date, groups] of byDate) map.set(date, [...groups.values()]);
-	return map;
-}
-
-// Filters a birthday match down to whoever had actually debuted by this
-// date (see buildCharacterDebutDate). Returns null, not [], matching
-// birthdaysByMonthDay's own "no entry" convention.
 function getBirthdaysForDate(isoDate) {
 	let names = birthdaysByMonthDay.get(isoDate.slice(5));
 	if (!names) return null;
@@ -304,34 +110,50 @@ function getBirthdaysForDate(isoDate) {
 }
 
 async function loadCalendarData() {
-	try {
-		let [dataRes, majorsRes, charsRes, phaseRes] = await Promise.all([
-			fetch("data/versions.json"),
-			fetch("data/majors.json"),
-			fetch("data/characters.json"),
-			fetch("data/phase-overrides.json"),
-		]);
-		let data = dataRes.ok ? await dataRes.json() : null;
-		if (data) data.forEach(entry => { versionLaunches.set(entry.date, entry.version); });
-		if (majorsRes.ok) versionMeta = await majorsRes.json();
-		let unpacked = charsRes.ok ? unpackCharacters(await charsRes.json()) : { notes: {}, elements: {}, aliases: {}, birthdays: {} };
-		if (data) versionTitles = titlesFromVersions(data);
-		characterElements = unpacked.elements;
-		characterAliases = unpacked.aliases;
-		if (data) characterRarity = buildCharacterRarity(data);
-		birthdaysByMonthDay = buildBirthdaysByMonthDay(unpacked.birthdays);
-		let notes = unpacked.notes;
-		characterNotes = notes;
-		let phaseNotes = phaseRes.ok ? await phaseRes.json() : {};
-		if (data) {
-			debutsByDate = buildDebutsByDate(data, notes, phaseNotes);
-			characterDebutDate = buildCharacterDebutDate(data, phaseNotes, notes);
-			characterAppearances = buildCharacterAppearances(data, notes, phaseNotes);
-			bannersByDate = buildBannersByDate(characterAppearances);
-		}
-	} catch (err) {
-		console.error(err);
+	let [data, majors, characters, phaseNotes] = await Promise.all([
+		loadJSON("data/versions.json"), loadJSON("data/majors.json").catch(() => ({})),
+		loadJSON("data/characters.json"), loadJSON("data/phase-overrides.json"),
+	]);
+	if (!data.length) throw new Error("No banner history");
+	let unpacked = unpackCharacters(characters);
+	let history = buildBannerHistory(data, unpacked.notes, phaseNotes);
+	versionLaunches = new Map(data.map(entry => [entry.date, entry.version]));
+	versionMeta = majors;
+	versionTitles = titlesFromVersions(data);
+	characterNotes = unpacked.notes;
+	characterElements = unpacked.elements;
+	characterAliases = unpacked.aliases;
+	birthdaysByMonthDay = buildBirthdaysByMonthDay(unpacked.birthdays);
+	characterAppearances = history.appearances;
+	appearanceDateRange = history.dateRange;
+	characterRarity = Object.fromEntries(Object.entries(history.appearances).map(([name, entries]) => [name, entries[0].rarity]));
+	characterDebutDate = history.firstRegularDates;
+	debutsByDate = history.debutsByDate;
+	bannersByDate = history.byDate;
+}
+
+const fullDate = new Intl.DateTimeFormat("en-US", { dateStyle: "full" });
+
+function describeDate(cell, top, isoDate, { debuts, banners, birthdayNames, launchVersion }) {
+	let markers = document.createElement("span");
+	markers.className = "calendar-day-markers";
+	markers.setAttribute("aria-hidden", "true");
+	let descriptions = [fullDate.format(new Date(isoDate + "T00:00:00"))];
+	if (launchVersion) descriptions.push(`Version ${launchVersion} launch`);
+	for (let [type, present, description] of [
+		["five", debuts?.five.length, "5-star debut"],
+		["four", debuts?.four.length, "4-star debut"],
+		["banner", !debuts && banners, "Banner without debut"],
+		["birthday", birthdayNames, "Birthday"],
+	]) {
+		if (!present) continue;
+		let dot = document.createElement("span");
+		dot.className = `calendar-day-marker-dot is-${type}`;
+		markers.appendChild(dot);
+		descriptions.push(description);
 	}
+	if (markers.childElementCount) top.appendChild(markers);
+	cell.setAttribute("aria-label", descriptions.join(", "));
 }
 
 function buildMonthCard(year, month, today) {
@@ -340,10 +162,26 @@ function buildMonthCard(year, month, today) {
 	// Lets jumpToDate()/jumpToToday() find this month's card by month index.
 	card.dataset.month = month;
 
-	let title = document.createElement("div");
+	let header = document.createElement("div");
+	header.className = "calendar-month-header";
+	let title = document.createElement("h2");
 	title.className = "calendar-month-title";
 	title.textContent = new Date(year, month, 1).toLocaleDateString("en-US", { month: "long" });
-	card.appendChild(title);
+	header.appendChild(title);
+
+	let openMonth = document.createElement("button");
+	openMonth.type = "button";
+	openMonth.className = "calendar-open-month";
+	openMonth.setAttribute("aria-label", `Open ${title.textContent} ${year} in month view`);
+	openMonth.textContent = "↗";
+	openMonth.addEventListener("click", () => {
+		currentMonth = month;
+		setViewMode("month");
+		monthStrip.children[month].focus({ preventScroll: true });
+		smoothScrollToEl(document.querySelector(".calendar-toolbar"), { offset: -12 });
+	});
+	header.appendChild(openMonth);
+	card.appendChild(header);
 
 	let weekdayRow = document.createElement("div");
 	weekdayRow.className = "calendar-weekday-row";
@@ -369,10 +207,11 @@ function buildMonthCard(year, month, today) {
 	for (let day = 1; day <= daysInMonth; day++) {
 		let cell = document.createElement("div");
 		cell.className = "calendar-day-cell is-clickable";
-		cell.tabIndex = 0;
+		cell.tabIndex = -1;
 		cell.setAttribute("role", "button");
 		if (today.getFullYear() === year && today.getMonth() === month && today.getDate() === day) {
 			cell.classList.add("is-today");
+			cell.setAttribute("aria-current", "date");
 		}
 		// Number + dots share one row (glued together) rather than the dots
 		// floating in the opposite corner — a corner-positioned dot read as
@@ -395,42 +234,10 @@ function buildMonthCard(year, month, today) {
 			cell.appendChild(label);
 		}
 
-		// Full names are left to the day panel — a handful of tiny circles is
-		// all this cell size can carry.
-		let debuts = debutsByDate.get(isoDate);
-		let banners = bannersByDate.get(isoDate);
-		let birthdayNames = getBirthdaysForDate(isoDate);
-		if (debuts || banners || birthdayNames) {
-			let dots = document.createElement("span");
-			dots.className = "calendar-day-markers";
-			if (debuts && debuts.five.length > 0) {
-				let dot = document.createElement("span");
-				dot.className = "calendar-day-marker-dot is-five";
-				dots.appendChild(dot);
-			}
-			if (debuts && debuts.four.length > 0) {
-				let dot = document.createElement("span");
-				dot.className = "calendar-day-marker-dot is-four";
-				dots.appendChild(dot);
-			}
-			// A plain "something's running here" dot for banners with zero
-			// real debuts (reruns, Chronicled, Lightrace, all sharing this one
-			// neutral marker rather than three more dot types) — only ever
-			// needed when neither debut dot above already fired, so it never
-			// stacks a 4th dot onto an already-multi-dot day; the mini-grid's
-			// max dot count per cell stays exactly what it was.
-			if (!debuts && banners) {
-				let dot = document.createElement("span");
-				dot.className = "calendar-day-marker-dot is-banner";
-				dots.appendChild(dot);
-			}
-			if (birthdayNames) {
-				let dot = document.createElement("span");
-				dot.className = "calendar-day-marker-dot is-birthday";
-				dots.appendChild(dot);
-			}
-			top.appendChild(dots);
-		}
+		describeDate(cell, top, isoDate, {
+			debuts: debutsByDate.get(isoDate), banners: bannersByDate.get(isoDate),
+			birthdayNames: getBirthdaysForDate(isoDate), launchVersion,
+		});
 
 		cell.appendChild(top);
 		dayGrid.appendChild(cell);
@@ -506,10 +313,11 @@ function renderCalendarMonth(year, month) {
 function buildBigDayCell(year, month, day, today) {
 	let cell = document.createElement("div");
 	cell.className = "calendar-day-cell is-big is-clickable";
-	cell.tabIndex = 0;
+	cell.tabIndex = -1;
 	cell.setAttribute("role", "button");
 	if (today.getFullYear() === year && today.getMonth() === month && today.getDate() === day) {
 		cell.classList.add("is-today");
+		cell.setAttribute("aria-current", "date");
 	}
 
 	let top = document.createElement("span");
@@ -524,39 +332,23 @@ function buildBigDayCell(year, month, day, today) {
 	let debuts = debutsByDate.get(isoDate);
 	let banners = bannersByDate.get(isoDate);
 	let birthdayNames = getBirthdaysForDate(isoDate);
+	let launchVersion = versionLaunches.get(isoDate);
+	if (launchVersion) cell.classList.add("has-launch");
 
-	if (debuts || banners || birthdayNames) {
-		let dots = document.createElement("span");
-		dots.className = "calendar-day-markers";
-		if (debuts && debuts.five.length > 0) {
-			let dot = document.createElement("span");
-			dot.className = "calendar-day-marker-dot is-five";
-			dots.appendChild(dot);
-		}
-		if (debuts && debuts.four.length > 0) {
-			let dot = document.createElement("span");
-			dot.className = "calendar-day-marker-dot is-four";
-			dots.appendChild(dot);
-		}
-		if (!debuts && banners) {
-			let dot = document.createElement("span");
-			dot.className = "calendar-day-marker-dot is-banner";
-			dots.appendChild(dot);
-		}
-		if (birthdayNames) {
-			let dot = document.createElement("span");
-			dot.className = "calendar-day-marker-dot is-birthday";
-			dots.appendChild(dot);
-		}
-		top.appendChild(dots);
-	}
+	describeDate(cell, top, isoDate, { debuts, banners, birthdayNames, launchVersion });
 	cell.appendChild(top);
 
 	if (debuts || banners) cell.classList.add("has-event");
 
-	if (debuts || banners || birthdayNames) {
+	if (debuts || banners || birthdayNames || launchVersion) {
 		let body = document.createElement("div");
 		body.className = "calendar-day-body";
+		if (launchVersion) {
+			let launch = document.createElement("strong");
+			launch.className = "calendar-agenda-launch";
+			launch.textContent = versionTitles[launchVersion] || `Version ${launchVersion} launch`;
+			body.appendChild(launch);
+		}
 
 		if (debuts) {
 			let badge = document.createElement("span");
@@ -586,8 +378,7 @@ function buildBigDayCell(year, month, day, today) {
 			}
 		}
 
-		// Chronicled/Lightrace share their parent phase's exact date by
-		// design (see buildBannersByDate) — shown here regardless of what
+		// Chronicled/Lightrace share their parent phase’s date and appear regardless of what
 		// the debuts/plainBanner branch above already rendered, or a
 		// Chronicled/Lightrace Wish would be entirely invisible on the
 		// (very common) date it shares with a real debut. Theme left off
@@ -620,169 +411,120 @@ function buildBigDayCell(year, month, day, today) {
 }
 
 let currentYear;
-// 0-11, only meaningful once viewMode is "month".
 let currentMonth;
 let viewMode = "year";
+const yearPicker = document.getElementById("calendarYearPicker");
+const monthStrip = document.getElementById("calendarMonthStrip");
+const toolbar = document.querySelector(".calendar-toolbar");
+const previousPeriod = document.getElementById("previousPeriod");
+const nextPeriod = document.getElementById("nextPeriod");
 
-// Same breakpoint the sidebar/3-column year grid already switches on —
-// Month view's whole benefit (more room per cell) is desktop-only, so the
-// toggle simply doesn't exist below this width.
-function isMonthViewAvailable() {
-	return matchMedia("(min-width: 900px)").matches;
-}
-
-// Two stepper instances (top and below the grid) kept in sync by operating
-// on every matching element via class rather than a single getElementById.
-// Scoped to .calendar-year-stepper specifically, not just .calendar-year-arrow
-// bare — the month-stepper's own arrows share that same class for styling
-// (see calendar.css) but carry .is-prev/.is-next too, so an unscoped
-// selector here would also match (and disable/enable) them by year bounds
-// instead of month bounds.
-function updateYearLabel() {
-	document.querySelectorAll(".calendar-year-label").forEach(el => { el.textContent = String(currentYear); });
-	document.querySelectorAll(".calendar-year-stepper .calendar-year-arrow.is-prev").forEach(el => { el.disabled = currentYear <= CALENDAR_MIN_YEAR; });
-	document.querySelectorAll(".calendar-year-stepper .calendar-year-arrow.is-next").forEach(el => { el.disabled = currentYear >= calendarMaxYear(); });
-}
-
-// Keeps the month-stepper's own label/arrow-disabled state in sync,
-// mirroring what updateYearLabel() already does for the year-stepper.
-// Month and year are independently steppable (see the month-stepper's two
-// separate arrow groups in calendar.html) — this label is just the month
-// name now; the year has its own label/arrows right next to it.
-function updateMonthLabel() {
-	let text = new Date(currentYear, currentMonth, 1).toLocaleDateString("en-US", { month: "long" });
-	document.querySelectorAll(".calendar-month-label").forEach(el => { el.textContent = text; });
-	let atMin = currentYear <= CALENDAR_MIN_YEAR && currentMonth <= 0;
-	let atMax = currentYear >= calendarMaxYear() && currentMonth >= 11;
-	document.querySelectorAll(".calendar-month-nav-arrow.is-prev").forEach(el => { el.disabled = atMin; });
-	document.querySelectorAll(".calendar-month-nav-arrow.is-next").forEach(el => { el.disabled = atMax; });
-	document.querySelectorAll(".calendar-month-year-nav-arrow.is-prev").forEach(el => { el.disabled = currentYear <= CALENDAR_MIN_YEAR; });
-	document.querySelectorAll(".calendar-month-year-nav-arrow.is-next").forEach(el => { el.disabled = currentYear >= calendarMaxYear(); });
-}
-
-// Single dispatcher for "re-render whatever's currently showing" — every
-// state setter (setYear/setMonth/setViewMode) goes through this instead of
-// calling renderCalendarYear()/renderCalendarMonth() directly.
-function renderCalendar() {
-	if (viewMode === "month") {
-		renderCalendarMonth(currentYear, currentMonth);
-		updateMonthLabel();
-	} else {
-		renderCalendarYear(currentYear);
+function revealSelectedMonth(button) {
+	let rail = monthStrip.getBoundingClientRect();
+	let tile = button.getBoundingClientRect();
+	if (tile.left < rail.left || tile.right > rail.right) {
+		monthStrip.scrollLeft += tile.left - rail.left - (rail.width - tile.width) / 2;
 	}
 }
 
-function closeAllYearPopovers() {
-	document.querySelectorAll(".calendar-year-popover").forEach(p => { p.hidden = true; });
-	document.querySelectorAll(".calendar-year-label").forEach(l => { l.setAttribute("aria-expanded", "false"); });
-}
-
-function openYearPopover(popover, label) {
-	closeMonthPopover();
-	popover.querySelectorAll(".calendar-year-option").forEach(btn => {
-		btn.classList.toggle("is-active", btn.textContent === String(currentYear));
+function updateCalendarToolbar() {
+	let monthMode = viewMode === "month";
+	yearPicker.value = currentYear;
+	previousPeriod.disabled = currentYear <= CALENDAR_MIN_YEAR && (!monthMode || currentMonth === 0);
+	nextPeriod.disabled = currentYear >= calendarMaxYear() && (!monthMode || currentMonth === 11);
+	previousPeriod.setAttribute("aria-label", monthMode ? "Previous month" : "Previous year");
+	nextPeriod.setAttribute("aria-label", monthMode ? "Next month" : "Next year");
+	toolbar.querySelectorAll("[data-view]").forEach(button => {
+		button.setAttribute("aria-pressed", String(button.dataset.view === viewMode));
 	});
-	popover.hidden = false;
-	label.setAttribute("aria-expanded", "true");
-	popover.querySelector(".calendar-year-option.is-active")?.scrollIntoView({ block: "nearest" });
+	let now = previewNow();
+	let launchMonths = new Set(
+		[...versionLaunches.keys()].filter(date => date.startsWith(`${currentYear}-`))
+			.map(date => Number(date.slice(5, 7)) - 1)
+	);
+	[...monthStrip.children].forEach((button, month) => {
+		let isSelected = month === currentMonth;
+		let isCurrent = currentYear === now.getFullYear() && month === now.getMonth();
+		button.setAttribute("aria-pressed", String(isSelected));
+		if (isCurrent) button.setAttribute("aria-current", "date");
+		else button.removeAttribute("aria-current");
+		button.classList.toggle("has-launch", launchMonths.has(month));
+		button.setAttribute("aria-label", `${button.dataset.name}${launchMonths.has(month) ? ", version launch" : ""}`);
+		if (isSelected) revealSelectedMonth(button);
+	});
 }
 
-// Month label's own popover — a flat 12-month grid for currentYear. No
-// year sub-header needed here (unlike an earlier version of this) since
-// year is its own independently-steppable group right next to this one
-// (see the month-stepper's two arrow groups in calendar.html) — jumping
-// years is what that one's for. Only one instance exists (unlike the
-// year-stepper's top+bottom pair — see "One month-stepper, not two"
-// reasoning elsewhere), so no need for the year-popover's "operate on
-// every matching element" treatment, but kept scoped by class anyway for
-// consistency/future-proofing.
-function closeMonthPopover() {
-	document.querySelectorAll(".calendar-month-popover").forEach(p => { p.hidden = true; });
-	document.querySelectorAll(".calendar-month-label").forEach(l => { l.setAttribute("aria-expanded", "false"); });
-}
-
-function buildMonthPopoverGrid(popover) {
-	let grid = popover.querySelector(".calendar-month-popover-grid");
-	grid.replaceChildren();
-	for (let m = 0; m < 12; m++) {
-		let btn = document.createElement("button");
-		btn.type = "button";
-		btn.className = "calendar-month-popover-option";
-		btn.textContent = new Date(currentYear, m, 1).toLocaleDateString("en-US", { month: "short" });
-		if (viewMode === "month" && m === currentMonth) btn.classList.add("is-active");
-		btn.addEventListener("click", () => {
-			setMonth(currentYear, m);
-			closeMonthPopover();
-		});
-		grid.appendChild(btn);
-	}
-}
-
-function openMonthPopover(popover, label) {
-	closeAllYearPopovers();
-	buildMonthPopoverGrid(popover);
-	popover.hidden = false;
-	label.setAttribute("aria-expanded", "true");
+function renderCalendar() {
+	if (viewMode === "month") renderCalendarMonth(currentYear, currentMonth);
+	else renderCalendarYear(currentYear);
+	updateCalendarToolbar();
+	updateDateTabStop();
 }
 
 function setYear(year) {
 	currentYear = clampYear(year);
-	updateYearLabel();
+	if (viewMode === "year") currentMonth = undefined;
 	renderCalendar();
 	syncCalendarUrl();
-	closeAllYearPopovers();
-	closeMonthPopover();
 }
 
-// Month-nav equivalent of setYear() — normalizes under/overflow by
-// carrying into the year (Dec->Jan wraps forward, Jan->Dec wraps back)
-// rather than clamping month directly, so the prev/next arrows can just
-// pass currentMonth-1/+1 without checking bounds themselves.
 function setMonth(year, month) {
-	year += Math.floor(month / 12);
-	month = ((month % 12) + 12) % 12;
-	currentYear = clampYear(year);
-	currentMonth = month;
-	updateYearLabel();
-	updateMonthLabel();
+	currentYear = clampYear(year + Math.floor(month / 12));
+	currentMonth = (month % 12 + 12) % 12;
 	renderCalendar();
 	syncCalendarUrl();
-	closeAllYearPopovers();
-	closeMonthPopover();
 }
 
-// Month precision lives in `?date=YYYY-MM`, not a second param. Below
-// 900px the URL can still hold a month while the page shows year view —
-// widening restores month. An explicit Year toggle rewrites to `YYYY`.
-function setViewMode(mode, opts) {
-	if (mode === "month" && !isMonthViewAvailable()) mode = "year";
+function setViewMode(mode) {
 	if (mode === viewMode) return;
 	viewMode = mode;
 	if (viewMode === "month" && currentMonth === undefined) {
 		let now = previewNow();
 		currentMonth = currentYear === now.getFullYear() ? now.getMonth() : 0;
 	}
-	document.querySelectorAll(".calendar-view-toggle-btn").forEach(btn => {
-		btn.classList.toggle("is-active", btn.dataset.view === viewMode);
-	});
-	document.getElementById("calendarRoot").classList.toggle("is-month-view", viewMode === "month");
-	updateMonthLabel();
 	renderCalendar();
-	if (!opts || opts.sync !== false) syncCalendarUrl();
+	syncCalendarUrl();
 }
 
-function buildYearPopovers() {
-	document.querySelectorAll(".calendar-year-popover").forEach(popover => {
-		popover.replaceChildren();
-		for (let year = CALENDAR_MIN_YEAR; year <= calendarMaxYear(); year++) {
-			let btn = document.createElement("button");
-			btn.type = "button";
-			btn.className = "calendar-year-option";
-			btn.textContent = String(year);
-			btn.addEventListener("click", () => setYear(year));
-			popover.appendChild(btn);
-		}
+function stepPeriod(direction) {
+	if (viewMode === "month") setMonth(currentYear, currentMonth + direction);
+	else setYear(currentYear + direction);
+}
+
+function initCalendarToolbar() {
+	for (let year = CALENDAR_MIN_YEAR; year <= calendarMaxYear(); year++) {
+		yearPicker.add(new Option(String(year), String(year)));
+	}
+	for (let month = 0; month < 12; month++) {
+		let date = new Date(CALENDAR_MIN_YEAR, month, 1);
+		let button = document.createElement("button");
+		button.type = "button";
+		button.className = "calendar-month-tick";
+		button.textContent = date.toLocaleDateString("en-US", { month: "short" });
+		button.dataset.name = date.toLocaleDateString("en-US", { month: "long" });
+		button.addEventListener("click", () => {
+			if (viewMode === "month") setMonth(currentYear, month);
+			else {
+				currentMonth = month;
+				updateCalendarToolbar();
+				let card = document.querySelector(`.calendar-month-card[data-month="${month}"]`);
+				let title = card.querySelector(".calendar-month-title");
+				title.tabIndex = -1;
+				title.focus({ preventScroll: true });
+				updateDateTabStop(card.querySelector(".calendar-day-cell.is-today") || card.querySelector(".calendar-day-cell.is-clickable"));
+				smoothScrollToEl(card, { offset: -16 });
+			}
+		});
+		monthStrip.appendChild(button);
+	}
+	previousPeriod.addEventListener("click", () => stepPeriod(-1));
+	nextPeriod.addEventListener("click", () => stepPeriod(1));
+	yearPicker.addEventListener("change", () => setYear(Number(yearPicker.value)));
+	toolbar.querySelectorAll("[data-view]").forEach(button => {
+		button.addEventListener("click", () => setViewMode(button.dataset.view));
 	});
+	toolbar.querySelector(".calendar-today-btn").addEventListener("click", jumpToToday);
+	toolbar.hidden = false;
 }
 
 // ---------- day detail panel ----------
@@ -847,47 +589,11 @@ function buildCharacterCard(name, variant, badges) {
 	return card;
 }
 
-// A character's own appearance history, pushed onto the panel stack from a
-// debut/birthday card click — mirrors timeline.js's openCharPanel (same shared
-// .detail-panel-* classes). Render-only; opening/showing the panel is
-// handled once, by whichever function actually opens it fresh.
-function renderCharacterPanel(name) {
-	let entries = characterAppearances[name] || [];
-	let notes = characterNotes[name] || {};
-	let header = document.getElementById("detailPanelHeader");
-	let content = document.getElementById("detailPanelContent");
-	header.innerHTML = "";
-	content.innerHTML = "";
-	header.classList.remove("is-compact");
-	content.scrollTop = 0;
-
-	let element = characterElements[name];
-	if (element) {
-		content.style.backgroundImage =
-			`linear-gradient(rgba(13,13,20,0.94), rgba(13,13,20,0.94)), url(assets/elements/${element.toLowerCase()}.svg)`;
-	} else {
-		content.style.backgroundImage = "";
-	}
-
-	let rarity = characterRarity[name];
-	buildCharacterHeader(header, name, rarity, notes);
-
-	if (notes.preexisting) {
-		let note = document.createElement("p");
-		note.className = "detail-panel-note";
-		note.textContent = "Already in the game at launch — these appearances are technically reruns, not a debut.";
-		content.appendChild(note);
-	}
-
-	let stats = document.createElement("div");
-	stats.className = "detail-panel-stats";
-	stats.textContent = `${entries.length} banner appearance${entries.length === 1 ? "" : "s"}`;
-	content.appendChild(stats);
-
-	let list = document.createElement("div");
-	list.className = "char-appear-list";
-	entries.forEach(entry => list.appendChild(buildAppearanceRow(entry, () => jumpToDate(entry.date), "on the calendar")));
-	content.appendChild(list);
+function buildCalendarCharacterView(name) {
+	return buildCharacterDetails({
+		name, history: characterAppearances[name] || [], rarity: characterRarity[name],
+		notes: characterNotes[name] || {}, dateRange: appearanceDateRange, onJump: entry => jumpToDate(entry.date), actionLabel: "Jump to date",
+	});
 }
 
 // Just a ringed avatar + name, no card/art — birthdays sit in a wrapped row
@@ -908,69 +614,63 @@ function buildBirthdayChip(name) {
 	return chip;
 }
 
-// Compact summary of a full banner — same DOM/CSS as Timeline's own
-// .trail-node.phase-card (timeline.js's buildNode), so a banner reads
-// identically wherever it's shown. Unlike buildCharacterCard above (which
-// is used for debuts only, one big art card per character), this shows
-// every character on the banner at once, release or rerun — the reason it
-// exists: an 18-character Chronicled Wish as individual art cards would be
-// a lot of scrolling for one day. Release characters still get the CSS
-// corona on `.avatar-wrap.is-release` (same as Timeline) — that's one
-// pseudo, not the old per-blade ray DOM this comment used to skip.
-function buildPhaseCard(banner) {
-	let card = document.createElement("div");
-	card.className = "trail-node phase-card calendar-phase-card" + (banner.variant ? ` is-${banner.variant}` : "");
+function buildDayLineup(banner, debuts) {
+	let card = document.createElement("article");
+	card.className = "calendar-lineup" + (banner.variant ? ` is-${banner.variant}` : "");
 
-	let badge = document.createElement("div");
-	badge.className = "phase-tag";
-	badge.textContent = `${banner.version} — ${banner.phaseLabel}`;
-	card.appendChild(badge);
+	let header = document.createElement("div");
+	header.className = "calendar-lineup-heading";
+	let title = document.createElement("h4");
+	title.textContent = `Version ${banner.version} · ${banner.phaseLabel}`;
+	let link = document.createElement("a");
+	link.className = "calendar-panel-date-link";
+	link.href = `timeline.html?${new URLSearchParams({ v: banner.version, phase: banner.phaseLabel })}`;
+	link.textContent = "Timeline ↗";
+	link.setAttribute("aria-label", `View version ${banner.version}, ${banner.phaseLabel} in Timeline`);
+	header.append(title, link);
+	card.appendChild(header);
 
-	let body = document.createElement("div");
-	body.className = "phase-card-body";
-
-	let fiveGroup = document.createElement("div");
-	fiveGroup.className = "phase-five-group";
-	banner.five.forEach(entry => fiveGroup.appendChild(buildPhaseUnit(entry, "five")));
-	body.appendChild(fiveGroup);
-
-	if (banner.four.length > 0) {
-		let divider = document.createElement("div");
-		divider.className = "phase-divider";
-		body.appendChild(divider);
-
-		// No column-split here (unlike Timeline's two-column split on a
-		// long 4-star list) — just a flat, left-aligned row that wraps on
-		// its own via .calendar-phase-card's flex-wrap (calendar.css).
-		let fourGroup = document.createElement("div");
-		fourGroup.className = "phase-four-group";
-		banner.four.forEach(entry => fourGroup.appendChild(buildPhaseUnit(entry, "four")));
-		body.appendChild(fourGroup);
-	} else if (banner.allFour) {
-		let divider = document.createElement("div");
-		divider.className = "phase-divider";
-		body.appendChild(divider);
-
-		// Date-scoped count from characterAppearances so this matches
-		// timeline.js's characterIndex-derived count, including 4-stars
-		// who never had a regular featured phase (e.g. Amber, Kaeya, Lisa)
-		// and excluding anyone who only debuted after this banner's date.
-		let fourStarCount = Object.keys(characterAppearances).filter(n => {
-			let entries = characterAppearances[n];
-			return entries[0].rarity === "4" && entries.some(e => e.date <= banner.date);
-		}).length;
-		let summary = document.createElement("div");
-		summary.className = "phase-four-summary";
-		summary.append("Every 4-star character", document.createElement("br"), `released so far (${fourStarCount})`);
-		body.appendChild(summary);
+	let debutNames = new Set();
+	if (debuts?.version === banner.version && debuts.phaseLabel === banner.phaseLabel) {
+		let debutGroup = document.createElement("div");
+		debutGroup.className = "calendar-lineup-debuts";
+		let caption = document.createElement("p");
+		caption.className = "calendar-lineup-caption";
+		caption.textContent = "Debuts";
+		debutGroup.appendChild(caption);
+		for (let entry of [...debuts.five, ...debuts.four]) {
+			debutNames.add(entry.name);
+			let badges = [rarityBadge(entry.rarity)];
+			if (entry.rateDown) badges.push({
+				className: "rate-down-tag", text: "Rate-down",
+				title: "Available via the standard rate-down pool",
+			});
+			debutGroup.appendChild(buildCharacterCard(entry.name, entry.rarity === "5" ? "five" : "four", badges));
+		}
+		card.appendChild(debutGroup);
 	}
 
-	card.appendChild(body);
+	for (let [entries, size] of [[banner.five, "five"], [banner.four, "four"]]) {
+		let featured = entries.filter(entry => !debutNames.has(entry.name));
+		if (!featured.length) continue;
+		let group = document.createElement("div");
+		group.className = `calendar-lineup-roster is-${size}`;
+		featured.forEach(entry => group.appendChild(buildPhaseUnit(entry, size)));
+		card.appendChild(group);
+	}
+
+	if (banner.allFour) {
+		let summary = document.createElement("p");
+		summary.className = "calendar-lineup-summary";
+		summary.textContent = `Every 4-star character released so far (${banner.fourStarCount})`;
+		card.appendChild(summary);
+	}
+
 	return card;
 }
 
 // Each unit is clickable (dataset.character), same as the debut cards and
-// birthday chips — delegated on #detailPanelContent in initDayPanel below.
+// birthday chips — delegated on the dialog’s view slot.
 function buildPhaseUnit(entry, size) {
 	let isFive = size === "five";
 	let unit = document.createElement("div");
@@ -1006,6 +706,7 @@ function buildPhaseUnit(entry, size) {
 		name.className = "char-name" + (entry.isRelease ? " is-release" : "");
 		name.textContent = entry.name;
 		unit.appendChild(name);
+		if (entry.isRelease) unit.appendChild(appearanceTag(entry));
 	}
 
 	return unit;
@@ -1022,27 +723,57 @@ function appearanceTag(entry) {
 // a character view without opening a second overlapping popup.
 // openDayPanel() is the only thing that resets the stack.
 let panelStack = [];
+let dayScrollArea = null;
+let cancelPanelSwap;
+const detailDialog = createDetailDialog(document.getElementById("detailPanel"), document.getElementById("detailPanelBackdrop"));
 
 function renderPanelTop() {
 	let top = panelStack[panelStack.length - 1];
 	if (!top) return;
 	document.querySelectorAll(".detail-panel-back").forEach(btn => { btn.hidden = panelStack.length <= 1; });
-	if (top.type === "day") renderDayPanel(top.isoDate);
-	else if (top.type === "character") renderCharacterPanel(top.name);
+	if (top.type === "day") {
+		let { element, dateText, body } = buildDayView(top.isoDate);
+		dayScrollArea = body;
+		detailDialog.setView(element, dateText);
+		if (top.scrollTop) restoreDayScroll(top);
+	} else {
+		dayScrollArea = null;
+		detailDialog.setView(buildCalendarCharacterView(top.name), top.name);
+	}
 }
 
-// Animates a stack navigation (push/pop) via the shared swapWithFade()
-// (src/shared/panel.js) rather than snapping straight to the new content — header
-// and content fade out/in together while the panel itself resizes to the
-// new view's natural height.
 function swapPanelView() {
 	let panel = document.getElementById("detailPanel");
-	let header = document.getElementById("detailPanelHeader");
-	let content = document.getElementById("detailPanelContent");
-	swapWithFade(panel, [header, content], renderPanelTop);
+	cancelPanelSwap?.();
+	cancelPanelSwap = swapWithFade(panel, [detailDialog.slot], () => {
+		renderPanelTop();
+		panel.focus({ preventScroll: true });
+	});
+}
+
+function restoreDayScroll(view) {
+	let panel = document.getElementById("detailPanel");
+	let content = dayScrollArea;
+	content.scrollTop = view.scrollTop;
+	if (content.scrollTop >= view.scrollTop) return;
+
+	// A taller character panel may still be shrinking, temporarily leaving
+	// less room to scroll than the day view had before the drill-down.
+	let initialScroll = content.scrollTop;
+	requestAnimationFrame(() => {
+		let resize = panel.getAnimations().find(animation => animation.transitionProperty === "height");
+		let finished = resize ? resize.finished.catch(() => {}) : Promise.resolve();
+		finished.then(() => {
+			if (panelStack[panelStack.length - 1] === view && content.scrollTop === initialScroll) {
+				content.scrollTop = view.scrollTop;
+			}
+		});
+	});
 }
 
 function pushPanelView(view) {
+	let current = panelStack[panelStack.length - 1];
+	if (current?.type === "day" && dayScrollArea) current.scrollTop = dayScrollArea.scrollTop;
 	panelStack.push(view);
 	swapPanelView();
 }
@@ -1052,141 +783,111 @@ function popPanelView() {
 	swapPanelView();
 }
 
-function renderDayPanel(isoDate) {
-	let header = document.getElementById("detailPanelHeader");
-	let content = document.getElementById("detailPanelContent");
-	header.innerHTML = "";
-	content.innerHTML = "";
-	header.style.backgroundImage = "";
-	content.style.backgroundImage = "";
-	header.classList.remove("is-compact");
-	header.classList.remove("is-character");
-	content.scrollTop = 0;
+function appendDaySection(content, title) {
+	let section = document.createElement("section");
+	section.className = "calendar-panel-section";
+	let heading = document.createElement("h3");
+	heading.textContent = title;
+	section.appendChild(heading);
+	content.appendChild(section);
+	return section;
+}
 
-	let dateObj = new Date(isoDate + "T00:00:00");
-	let dateText = dateObj.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+function buildAlmanacDateLink(isoDate) {
+	let link = document.createElement("a");
+	link.className = "calendar-panel-date-link calendar-almanac-link";
+	link.href = `index.html?date=${isoDate}`;
+	link.textContent = "See the banner on this date ↗";
+	return link;
+}
 
-	// Always a small corner label, not the headline — .detail-panel-name is
-	// shared with Timeline's character panel, where the character name is
-	// the thing that should stay big.
-	let dateLabel = document.createElement("span");
-	dateLabel.className = "calendar-panel-date-corner";
-	dateLabel.textContent = dateText;
-	header.appendChild(dateLabel);
-
+function buildDayView(isoDate) {
+	let element = document.createElement("article");
+	element.className = "calendar-day-view";
+	let date = new Date(isoDate + "T00:00:00");
+	let dateText = fullDate.format(date);
+	let weekday = date.toLocaleDateString("en-US", { weekday: "short" });
 	let launchVersion = versionLaunches.get(isoDate);
-	if (launchVersion) {
-		let officialTitle = versionTitles[launchVersion];
-		let versionEl = document.createElement("h2");
-		versionEl.className = "detail-panel-name" + (officialTitle ? " is-version-title" : "");
-		versionEl.textContent = officialTitle || `Version ${launchVersion} launch`;
-		header.appendChild(versionEl);
-
-		if (officialTitle) {
-			let num = document.createElement("div");
-			num.className = "calendar-panel-version-num";
-			num.textContent = `Version ${launchVersion}`;
-			header.appendChild(num);
-		}
-
-		// Same per-version region-art recipe as Timeline/landing's ambient
-		// background — reuses the 7 already-sourced region images.
-		let meta = versionMeta[launchVersion.split(".")[0]];
-		if (meta && meta.bgImage) {
-			header.style.backgroundImage =
-				`linear-gradient(to bottom, rgba(13,13,20,0.45), rgba(13,13,20,0.94)), url(assets/regions/${meta.bgImage}.jpg)`;
-		}
-	} else {
-		// No region art either — a persistently-tall empty header would waste
-		// space on the ~345 days a year this applies to.
-		header.classList.add("is-compact");
-	}
-
-	// Shows every character featured on this date's phase, not just those
-	// debuting — so jumping here from a rerun/Chronicled/Lightrace row in a
-	// character's own appear-list (jumpToDate) never lands on an empty panel.
-	// Debuts stay their own thing — a true first appearance, called out with
-	// its own big art card (buildCharacterCard), never mixed in with
-	// everyone else on the same banner (that's the phase card below).
-	let debuts = debutsByDate.get(isoDate);
-	if (debuts) {
-		let heading = document.createElement("div");
-		heading.className = "detail-panel-stats";
-		let total = debuts.five.length + debuts.four.length;
-		heading.textContent =
-			`${total} character debut${total === 1 ? "" : "s"} — Version ${debuts.version}, ${debuts.phaseLabel}`;
-		content.appendChild(heading);
-
-		let list = document.createElement("div");
-		list.className = "calendar-day-card-list";
-		[...debuts.five.map(d => ({ ...d, rarity: "5" })), ...debuts.four.map(d => ({ ...d, rarity: "4" }))]
-			.forEach(({ name, rarity, rateDown }) => {
-				let badges = [rarityBadge(rarity)];
-				if (rateDown) {
-					badges.push({
-						className: "rate-down-tag", text: "Rate-down",
-						title: "Not a truly exclusive/limited character — already available via the standard rate-down pool",
-					});
-				}
-				list.appendChild(buildCharacterCard(name, rarity === "5" ? "five" : "four", badges));
-			});
-		content.appendChild(list);
-	}
-
-	// The full banner(s) running this date — everyone featured, release or
-	// rerun, as a compact card rather than individual art cards (see
-	// buildPhaseCard). A date can host more than one distinct banner (e.g. a
-	// regular phase AND a Chronicled Wish attached to it, sharing that
-	// phase's start date) — see buildBannersByDate.
 	let banners = bannersByDate.get(isoDate) || [];
-	if (banners.length > 0) {
-		let heading = document.createElement("div");
-		heading.className = "detail-panel-stats";
-		heading.textContent = `Banner${banners.length === 1 ? "" : "s"} running this day`;
-		content.appendChild(heading);
-
-		let list = document.createElement("div");
-		list.className = "calendar-day-card-list";
-		banners.forEach(banner => list.appendChild(buildPhaseCard(banner)));
-		content.appendChild(list);
-	}
-
 	let birthdayNames = getBirthdaysForDate(isoDate);
-	if (birthdayNames) {
-		let heading = document.createElement("div");
-		heading.className = "detail-panel-stats";
-		heading.textContent = `${birthdayNames.length} birthday${birthdayNames.length === 1 ? "" : "s"} today`;
-		content.appendChild(heading);
 
+	let isEmpty = !launchVersion && !banners.length && !birthdayNames;
+	let header = document.createElement("header");
+	header.className = "calendar-day-masthead";
+	header.classList.toggle("has-launch", Boolean(launchVersion));
+	header.classList.toggle("is-empty", isEmpty);
+	let tile = document.createElement("time");
+	tile.className = "calendar-date-tile";
+	tile.dateTime = isoDate;
+	tile.setAttribute("aria-label", dateText);
+	let dayName = document.createElement("span");
+	dayName.textContent = weekday;
+	let number = document.createElement("strong");
+	number.textContent = String(date.getDate());
+	let monthYear = document.createElement("span");
+	monthYear.textContent = date.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+	tile.append(dayName, number, monthYear);
+	header.appendChild(tile);
+
+	if (launchVersion) {
+		let launch = document.createElement("div");
+		launch.className = "calendar-day-launch";
+		let patchTitle = document.createElement("h2");
+		patchTitle.className = "calendar-day-patch-title";
+		patchTitle.textContent = versionTitles[launchVersion] || `Version ${launchVersion}`;
+		let versionLabel = document.createElement("p");
+		versionLabel.className = "calendar-day-launch-label";
+		versionLabel.textContent = versionTitles[launchVersion] ? `Version ${launchVersion} launch` : "Version launch";
+		launch.append(patchTitle, versionLabel);
+		header.appendChild(launch);
+
+		let regionArt = versionMeta[launchVersion.split(".")[0]]?.bgImage;
+		if (regionArt) {
+			let url = new URL(`../../../assets/regions/${regionArt}.jpg`, import.meta.url);
+			header.style.setProperty("--day-region", `url("${url.href}")`);
+		}
+	}
+	if (isEmpty) {
+		let summary = document.createElement("div");
+		let note = document.createElement("p");
+		note.className = "calendar-day-empty";
+		note.textContent = "No recorded events";
+		summary.appendChild(note);
+		if (isoDate <= toIsoDate(previewNow())) summary.appendChild(buildAlmanacDateLink(isoDate));
+		header.appendChild(summary);
+	}
+	element.appendChild(header);
+
+	if (banners.length) {
+		let section = appendDaySection(element, "Banners starting");
+		let debuts = debutsByDate.get(isoDate);
+		banners.forEach(banner => section.appendChild(buildDayLineup(banner, debuts)));
+	}
+	if (birthdayNames) {
+		let section = appendDaySection(element, "Birthdays");
 		let row = document.createElement("div");
 		row.className = "calendar-birthday-row";
 		birthdayNames.forEach(name => row.appendChild(buildBirthdayChip(name)));
-		content.appendChild(row);
+		section.appendChild(row);
 	}
-
-	if (banners.length === 0 && !birthdayNames) {
-		let stub = document.createElement("p");
-		stub.className = "detail-panel-note";
-		stub.textContent = "Nothing else tracked for this day yet.";
-		content.appendChild(stub);
+	if (!isEmpty && !banners.length && isoDate <= toIsoDate(previewNow())) {
+		element.appendChild(buildAlmanacDateLink(isoDate));
 	}
+	return { element, dateText, body: element };
 }
 
 // Entry point for opening the panel fresh — resets the stack to just one
 // view. Pushing/popping only re-renders content; this is the one place
 // that toggles is-open/the backdrop/scroll-lock.
-function openPanelFresh(view) {
+function openPanelFresh(view, trigger) {
+	cancelPanelSwap?.();
 	panelStack = [view];
 	renderPanelTop();
-	document.getElementById("detailPanel").classList.add("is-open");
-	document.getElementById("detailPanel").setAttribute("aria-hidden", "false");
-	document.getElementById("detailPanelBackdrop").classList.add("is-open");
-	document.body.classList.add("panel-open");
-	document.documentElement.classList.add("panel-open");
+	detailDialog.show(trigger);
 }
 
-function openDayPanel(isoDate) {
-	openPanelFresh({ type: "day", isoDate });
+function openDayPanel(isoDate, trigger) {
+	openPanelFresh({ type: "day", isoDate }, trigger);
 	syncCalendarUrl();
 }
 
@@ -1199,35 +900,59 @@ function openCharacterPanel(name) {
 
 function closeDayPanel() {
 	let panel = document.getElementById("detailPanel");
-	panel.classList.remove("is-open");
-	panel.setAttribute("aria-hidden", "true");
+	if (!panel.classList.contains("is-open")) return;
+	detailDialog.hide();
 	panel.style.height = "";
-	// Defensive: a close mid-swap could otherwise leave header/content stuck
-	// invisible for whatever's left of swapWithFade()'s pending timeout.
-	document.getElementById("detailPanelHeader").classList.remove("is-fading");
-	document.getElementById("detailPanelContent").classList.remove("is-fading");
-	document.getElementById("detailPanelBackdrop").classList.remove("is-open");
-	document.body.classList.remove("panel-open");
-	document.documentElement.classList.remove("panel-open");
+	cancelPanelSwap?.();
+	dayScrollArea = null;
 	panelStack = [];
 	syncCalendarUrl();
 }
 
+function updateDateTabStop(cell) {
+	let grid = document.getElementById("calendarMonthGrid");
+	let previous = grid.querySelector('[tabindex="0"].calendar-day-cell');
+	if (!cell) {
+		cell = grid.querySelector(".calendar-day-cell.is-today")
+			|| [...grid.querySelectorAll(".calendar-day-cell.is-clickable")].find(node => node.getClientRects().length);
+	}
+	if (!cell) return;
+	if (previous) previous.tabIndex = -1;
+	cell.tabIndex = 0;
+}
+
+function moveDateFocus(event) {
+	let cell = event.target.closest(".calendar-day-cell.is-clickable");
+	let shift = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[event.key];
+	if (!cell || shift === undefined) return;
+	event.preventDefault();
+	let visible = [...event.currentTarget.querySelectorAll(".calendar-day-cell.is-clickable")]
+		.filter(node => node.getClientRects().length);
+	let isAgenda = viewMode === "month" && matchMedia("(max-width: 768px)").matches;
+	let target = visible[visible.indexOf(cell) + (isAgenda ? Math.sign(shift) : shift)];
+	if (target) {
+		updateDateTabStop(target);
+		target.focus();
+	}
+}
+
 function initDayPanel() {
 	let grid = document.getElementById("calendarMonthGrid");
-	onDelegatedActivate(grid, ".calendar-day-cell.is-clickable", cell => openDayPanel(cell.dataset.date));
-	document.getElementById("detailPanelClose").addEventListener("click", closeDayPanel);
+	grid.addEventListener("keydown", moveDateFocus);
+	grid.addEventListener("focusin", event => {
+		if (event.target.matches(".calendar-day-cell.is-clickable")) updateDateTabStop(event.target);
+	});
+	onDelegatedActivate(grid, ".calendar-day-cell.is-clickable", cell => openDayPanel(cell.dataset.date, cell));
+	document.querySelectorAll(".calendar-detail-panel .detail-panel-close").forEach(button => {
+		button.addEventListener("click", closeDayPanel);
+	});
 	document.getElementById("detailPanelBackdrop").addEventListener("click", closeDayPanel);
 	document.querySelectorAll(".detail-panel-back").forEach(btn => btn.addEventListener("click", popPanelView));
 	document.addEventListener("keydown", e => {
 		if (e.key === "Escape") closeDayPanel();
 	});
 
-	// Delegated on the stable #detailPanelContent ancestor rather than
-	// re-attached per card, since its innerHTML gets fully replaced on
-	// every render.
-	let content = document.getElementById("detailPanelContent");
-	onDelegatedActivate(content, ".calendar-day-card, .calendar-birthday-chip, .char-trigger",
+	onDelegatedActivate(detailDialog.slot, ".calendar-day-card, .calendar-birthday-chip, .char-trigger",
 		trigger => pushPanelView({ type: "character", name: trigger.dataset.character }));
 
 	// A qualifying swipe is always a full close, same as tapping the
@@ -1236,57 +961,6 @@ function initDayPanel() {
 	initPanelGrabberDrag(closeDayPanel);
 }
 initDayPanel();
-
-document.querySelectorAll(".calendar-year-stepper .calendar-year-arrow.is-prev").forEach(btn => btn.addEventListener("click", () => setYear(currentYear - 1)));
-document.querySelectorAll(".calendar-year-stepper .calendar-year-arrow.is-next").forEach(btn => btn.addEventListener("click", () => setYear(currentYear + 1)));
-document.querySelectorAll(".calendar-view-toggle-btn").forEach(btn => btn.addEventListener("click", () => setViewMode(btn.dataset.view)));
-document.querySelectorAll(".calendar-month-nav-arrow.is-prev").forEach(btn => btn.addEventListener("click", () => setMonth(currentYear, currentMonth - 1)));
-document.querySelectorAll(".calendar-month-nav-arrow.is-next").forEach(btn => btn.addEventListener("click", () => setMonth(currentYear, currentMonth + 1)));
-// The month-stepper's own year group — setYear() already preserves
-// currentMonth via renderCalendar()'s dispatcher, so stepping the year
-// here just needs to call it directly, same as the year-view's own arrows.
-document.querySelectorAll(".calendar-month-year-nav-arrow.is-prev").forEach(btn => btn.addEventListener("click", () => setYear(currentYear - 1)));
-document.querySelectorAll(".calendar-month-year-nav-arrow.is-next").forEach(btn => btn.addEventListener("click", () => setYear(currentYear + 1)));
-// The toggle only exists at >=900px, but a live resize can still narrow
-// past that mid-session while already in month mode — fall back to year
-// view rather than stranding the reader on a toggle-less month view.
-window.addEventListener("resize", () => {
-	if (!isMonthViewAvailable()) {
-		if (viewMode === "month") setViewMode("year", { sync: false });
-		return;
-	}
-	if (viewMode !== "year") return;
-	let parsed = parseCalendarDateParam(new URLSearchParams(location.search).get("date"));
-	if (parsed && parsed.month != null) {
-		currentMonth = parsed.month;
-		setViewMode("month", { sync: false });
-	}
-});
-document.querySelectorAll(".calendar-year-label-wrap").forEach(wrap => {
-	let label = wrap.querySelector(".calendar-year-label");
-	let popover = wrap.querySelector(".calendar-year-popover");
-	label.addEventListener("click", () => {
-		let willOpen = popover.hidden;
-		closeAllYearPopovers();
-		if (willOpen) openYearPopover(popover, label);
-	});
-});
-document.querySelectorAll(".calendar-month-label-wrap").forEach(wrap => {
-	let label = wrap.querySelector(".calendar-month-label");
-	let popover = wrap.querySelector(".calendar-month-popover");
-	label.addEventListener("click", () => {
-		let willOpen = popover.hidden;
-		closeMonthPopover();
-		if (willOpen) openMonthPopover(popover, label);
-	});
-});
-document.addEventListener("click", e => {
-	if (!e.target.closest(".calendar-year-label-wrap")) closeAllYearPopovers();
-	if (!e.target.closest(".calendar-month-label-wrap")) closeMonthPopover();
-});
-document.addEventListener("keydown", e => {
-	if (e.key === "Escape") { closeAllYearPopovers(); closeMonthPopover(); }
-});
 
 function toIsoDate(date) {
 	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -1304,11 +978,16 @@ function jumpToDate(isoDate) {
 	// the querySelector below finds nothing and this silently no-ops.
 	if (viewMode === "month") {
 		if (currentYear !== year || currentMonth !== month) setMonth(year, month);
-	} else if (currentYear !== year) {
-		setYear(year);
+	} else {
+		if (currentYear !== year) setYear(year);
+		currentMonth = month;
+		updateCalendarToolbar();
 	}
 	let cell = document.querySelector(`.calendar-day-cell[data-date="${isoDate}"]`);
 	if (!cell) return;
+	document.querySelector(".calendar-day-cell.is-agenda-target")?.classList.remove("is-agenda-target");
+	cell.classList.add("is-agenda-target");
+	updateDateTabStop(cell);
 	smoothScrollToEl(cell, { block: "center" });
 	cell.classList.add("is-highlighted");
 	setTimeout(() => cell.classList.remove("is-highlighted"), 1800);
@@ -1320,11 +999,20 @@ function jumpToDate(isoDate) {
 function jumpToToday() {
 	jumpToDate(toIsoDate(previewNow()));
 }
-document.querySelectorAll(".calendar-today-btn").forEach(btn => btn.addEventListener("click", jumpToToday));
 
 async function bootstrapCalendar() {
-	await loadCalendarData();
-	buildYearPopovers();
+	try {
+		await loadCalendarData();
+	} catch (error) {
+		console.error(error);
+		document.querySelector(".calendar-toolbar").hidden = true;
+		document.querySelector("#charSearch").hidden = true;
+		let grid = document.getElementById("calendarMonthGrid");
+		grid.setAttribute("role", "alert");
+		grid.textContent = "Calendar data couldn’t load. Refresh to try again.";
+		return;
+	}
+	initCalendarToolbar();
 	applyCalendarUrl();
 	initCharSearch(() => Object.keys(characterAppearances), characterAliases, openCharacterPanel);
 }
@@ -1341,16 +1029,8 @@ function applyCalendarUrl() {
 		};
 	}
 	currentYear = parsed.year;
-	if (parsed.month != null) currentMonth = parsed.month;
-	let wantMonth = parsed.month != null && isMonthViewAvailable();
-	viewMode = wantMonth ? "month" : "year";
-	if (viewMode === "month" && currentMonth === undefined) currentMonth = 0;
-	document.querySelectorAll(".calendar-view-toggle-btn").forEach(btn => {
-		btn.classList.toggle("is-active", btn.dataset.view === viewMode);
-	});
-	document.getElementById("calendarRoot").classList.toggle("is-month-view", viewMode === "month");
-	updateYearLabel();
-	if (currentMonth !== undefined) updateMonthLabel();
+	currentMonth = parsed.month ?? undefined;
+	viewMode = currentMonth === undefined ? "year" : "month";
 	renderCalendar();
 	syncCalendarUrl();
 	if (parsed.day == null || parsed.month == null) return;

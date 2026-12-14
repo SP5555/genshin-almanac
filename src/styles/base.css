@@ -44,7 +44,6 @@
    fade, if that ends up feeling better. */
 @view-transition{navigation: auto;}
 
-@font-face{font-family: GIFont; src: url("../../assets/fonts/zh-cn.ttf"); font-display: swap;}
 
 html{
 	min-width: 320px;
@@ -57,7 +56,7 @@ html{
 }
 html::-webkit-scrollbar{display: none;}
 body{
-	font-family: GIFont; cursor: default;
+	font-family: system-ui, sans-serif; cursor: default;
 	color: var(--text);
 	background-color: rgba(7, 7, 12, 0.9);
 	background-image:
@@ -92,26 +91,28 @@ body::-webkit-scrollbar{display: none;}
 /* ---------- header ---------- */
 .site-header{
 	position: relative; z-index: 30;
-	background-color: rgba(13, 13, 20, 0.75);
-	backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-	border-bottom: 1px solid var(--glass-border);
-	padding: 14px 0;
+	min-height: 100px;
+	background-color: rgba(11, 14, 25, 0.92);
+	border-bottom: 1px solid rgba(207, 216, 249, 0.17);
 }
 .site-header-inner{
-	display: flex; flex-direction: column; align-items: flex-start; gap: 12px;
+	display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+	gap: 8px; min-height: inherit; padding-block: 10px;
 }
 .site-brand{
-	position: relative;
-	justify-self: start;
-	font-size: 18px; font-weight: bold; letter-spacing: 0.3px;
-	background: linear-gradient(90deg, var(--five), var(--four));
-	-webkit-background-clip: text; background-clip: text; color: transparent;
-	text-decoration: none; display: inline-block;
-	white-space: nowrap; flex-shrink: 0;
+	display: inline-flex; align-items: center; gap: 10px;
+	font: 600 19px/1.15 Georgia, serif;
+	color: #f7edda; text-decoration: none; white-space: nowrap;
 }
+.site-brand-mark{
+	display: grid; place-items: center; inline-size: 29px; block-size: 29px;
+	border: 1px solid #a58c61; border-radius: 50%;
+	color: #f2cf8b; font: 20px/1 Georgia, serif;
+}
+.site-brand-name{position: relative;}
 /* Small live-status dot on the wordmark — same ripple as the timeline's
    .is-live patch marker (see @keyframes patch-live-ripple in timeline.css),
-   just scaled down. Hidden until shared.js confirms the tracked data is
+   just scaled down. Hidden until chrome.js confirms the tracked data is
    within the live window. */
 .brand-live-dot{
 	position: absolute; top: -1px; right: -9px;
@@ -123,42 +124,52 @@ body::-webkit-scrollbar{display: none;}
 .brand-live-dot.is-live::before, .brand-live-dot.is-live::after{
 	content: ''; position: absolute; inset: 0; border-radius: 50%;
 	border: 1.5px solid var(--five);
-	animation: brand-live-ripple 2.4s ease-out infinite;
+	animation: live-dot-ripple 2.4s ease-out infinite;
 	pointer-events: none;
 }
 .brand-live-dot.is-live::after{animation-delay: 1.2s;}
-/* Bigger scale multiplier than @keyframes patch-live-ripple (timeline.css) —
-   the dot itself is tiny (7px), so it needs a much larger multiplier than
-   the full-size patch marker to actually read as a visible ripple rather
-   than a faint flicker right at the wordmark's edge. Own keyframe so the
-   patch marker's ripple (which shares the same visual language, just at a
-   bigger base size) isn't affected by tuning this one. */
-@keyframes brand-live-ripple{
+@keyframes live-dot-ripple{
 	0% { transform: scale(1); opacity: 0.8; }
 	100% { transform: scale(2.8); opacity: 0; }
 }
-.page-nav{display: flex; gap: 18px;}
-.page-nav-link{
-	font-size: 13px; font-weight: bold; letter-spacing: 0.3px;
-	color: var(--text-dim); text-decoration: none;
-	padding: 5px 12px; border-radius: var(--radius-full);
-	transition: color 0.2s, background-color 0.2s, box-shadow 0.2s;
+/* The dot and its ring occupy the same box before the ring scales. */
+.live-status{
+	position: relative; display: inline-block; padding-inline-start: 12px;
 }
-.page-nav-link:hover{color: var(--text);}
-.page-nav-link.is-active{
-	color: var(--five); background-color: var(--glass-hover);
-	box-shadow: 0 0 10px -2px var(--five-glow);
+.live-status::before, .live-status::after{
+	position: absolute; inset-block: 0; inset-inline-start: 0;
+	box-sizing: border-box; width: 6px; height: 6px; margin-block: auto; border-radius: 50%;
+	pointer-events: none;
+}
+.live-status::before{content: ""; background: currentColor;}
+@media (prefers-reduced-motion: no-preference){
+	.live-status::after{
+		content: ""; border: 1px solid currentColor;
+		animation: live-dot-ripple 2.4s ease-out infinite;
+	}
+}
+.page-nav{display: flex; align-items: center; gap: 4px; max-width: 100%;}
+.page-nav-link{
+	display: block; padding: 10px 9px;
+	font: 600 13px/1.2 system-ui, sans-serif;
+	color: #bdc6db; text-decoration: none; border-radius: 6px;
+}
+.page-nav-link:hover{color: #fff4df; background: rgba(255,255,255,0.07);}
+.page-nav-link[aria-current="page"]{
+	color: #f4d89c; background: rgba(244, 216, 156, 0.10);
+}
+.site-brand:focus-visible, .page-nav-link:focus-visible{
+	outline: 2px solid var(--five); outline-offset: 3px;
 }
 @media (min-width: 600px){
-	.site-header{padding: 16px 0;}
-	.site-brand{font-size: 20px;}
-	.page-nav{gap: 22px;}
-	.page-nav-link{font-size: 14px;}
+	.site-header{min-height: 68px;}
+	.site-header-inner{flex-direction: row; align-items: center; justify-content: space-between;}
+	.site-brand{font-size: 22px;}
+	.page-nav{gap: 7px;}
+	.page-nav-link{padding-inline: 15px; font-size: 14px;}
 }
-/* Row layout waits for 768 — at 600 the 20px wordmark + three nav
-   pills don't fit, and the brand wraps. */
-@media (min-width: 768px){
-	.site-header-inner{flex-direction: row; align-items: center; gap: 28px;}
+@media (prefers-reduced-motion: reduce){
+	.brand-live-dot.is-live::before, .brand-live-dot.is-live::after{animation: none;}
 }
 
 /* ---------- back-to-top button (shared across pages, see src/shared/chrome.js) ---------- */
@@ -524,55 +535,50 @@ html.panel-open, body.panel-open{overflow: hidden; overscroll-behavior: none;}
    cascade-origin gotcha as .calendar-year-popover[hidden] — see AGENTS.md). */
 .detail-panel-back[hidden]{display: none;}
 
-.detail-panel-content{
+.detail-panel-view{
+	flex: 1; min-height: 0; display: flex; flex-direction: column;
+	overflow: auto; overscroll-behavior: contain; transition: opacity 0.2s ease;
+}
+.detail-panel-view.is-fading{opacity: 0; pointer-events: none;}
+.detail-cover-view{flex: 1; min-height: 0; display: flex; flex-direction: column;}
+
+.detail-cover-body{
 	flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 4px 24px 32px;
 	scrollbar-width: thin; scrollbar-color: var(--glass-border-hover) transparent;
 	background-repeat: no-repeat; background-position: center, center;
 	background-size: 100% 100%, 340px 340px;
 	transition: opacity 0.2s ease;
 }
-.detail-panel-content::-webkit-scrollbar{width: 6px;}
-.detail-panel-content::-webkit-scrollbar-track{background: transparent;}
-.detail-panel-content::-webkit-scrollbar-thumb{background-color: var(--glass-border-hover); border-radius: var(--radius-full);}
-.detail-panel-content::-webkit-scrollbar-thumb:hover{background-color: var(--four);}
+.detail-cover-body::-webkit-scrollbar{width: 6px;}
+.detail-cover-body::-webkit-scrollbar-track{background: transparent;}
+.detail-cover-body::-webkit-scrollbar-thumb{background-color: var(--glass-border-hover); border-radius: var(--radius-full);}
+.detail-cover-body::-webkit-scrollbar-thumb:hover{background-color: var(--four);}
 
-.detail-panel-header{
+.detail-cover{
 	position: relative;
 	display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px;
 	flex-shrink: 0; min-height: 200px; padding: 20px 32px 16px; overflow: visible;
 	background-size: cover; background-position: center;
 	transition: opacity 0.2s ease;
 }
-/* `.is-fading` is the shared swapWithFade() utility's own convention
-   (src/shared/panel.js — same class name the trivia ticker's .trivia-text
-   already used before that got pulled out as a reusable helper); this
-   component just defines what it means for its own elements. Calendar's
-   panel stack (calendar.js's swapPanelView) toggles this on header+content
-   together while .detail-panel itself resizes — see the height-transition
-   comment above. Timeline's character panel never toggles it (single-level,
-   no stack), so this is otherwise always inert there. pointer-events:none
-   guards against a rapid double-click queuing a second swap mid-transition. */
-.detail-panel-header.is-fading, .detail-panel-content.is-fading{
-	opacity: 0; pointer-events: none;
-}
-.detail-panel-header::before, .detail-panel-header::after{
+.detail-cover::before, .detail-cover::after{
 	content: ''; position: absolute; left: 0; right: 0; height: 24px; pointer-events: none; z-index: 0;
 }
-.detail-panel-header::before{top: 0; background: linear-gradient(to bottom, var(--bg-alt), transparent);}
-.detail-panel-header::after{bottom: 0; background: linear-gradient(to top, var(--bg-alt), transparent);}
-.detail-panel-header > *{position: relative; z-index: 1;}
+.detail-cover::before{top: 0; background: linear-gradient(to bottom, var(--bg-alt), transparent);}
+.detail-cover::after{bottom: 0; background: linear-gradient(to top, var(--bg-alt), transparent);}
+.detail-cover > *{position: relative; z-index: 1;}
 /* Title card, not a flex row sitting on a darkened crop. Namecard is its
    own layer (same recipe as Calendar's debut cards) so the scrim can stay
    left-weighted and the art can actually show on the right. overflow:hidden
    clips that art to the strip; the release corona lives inside it. Day-panel headers
    never get .is-character, so their centered column is untouched. */
-.detail-panel-header.is-character{
+.detail-cover.is-character{
 	flex-direction: row; align-items: center; justify-content: flex-start; text-align: left;
 	overflow: hidden;
 }
-.detail-panel-header.is-character::before, .detail-panel-header.is-character::after{content: none;}
-.detail-panel-header.is-character .detail-panel-header-art,
-.detail-panel-header.is-character .detail-panel-header-scrim{
+.detail-cover.is-character::before, .detail-cover.is-character::after{content: none;}
+.detail-cover.is-character .detail-panel-header-art,
+.detail-cover.is-character .detail-panel-header-scrim{
 	position: absolute; inset: 0; z-index: 0;
 }
 .detail-panel-header-art{background-size: cover; background-position: center;}
@@ -584,20 +590,20 @@ html.panel-open, body.panel-open{overflow: hidden; overscroll-behavior: none;}
 }
 .detail-panel-header-text{display: flex; flex-direction: column; gap: 10px; min-width: 0; flex: 1;}
 .detail-panel-name{font-size: 24px; font-weight: bold; color: var(--text);}
-.detail-panel-header.is-character .detail-panel-name{
+.detail-cover.is-character .detail-panel-name{
 	text-shadow: 0 1px 8px rgba(0,0,0,0.7);
 }
 .detail-panel-name.is-version-title{
 	color: var(--version-title);
 	text-shadow: 0 1px 10px rgba(0,0,0,0.65), 0 0 22px var(--version-title-glow);
 }
-.detail-panel-header.is-character .phase-face-lg{width: 64px; height: 64px;}
+.detail-cover.is-character .phase-face-lg{width: 64px; height: 64px;}
 /* align-items:center, not the flex default stretch — .detail-panel-badge
    and .rate-down-tag are different heights (more so once the >=768px
    breakpoint below grows the badge), and neither tag centers its own text
    within a taller stretched box on its own. */
 .detail-panel-tags{display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;}
-.detail-panel-header.is-character .detail-panel-tags{justify-content: flex-start;}
+.detail-cover.is-character .detail-panel-tags{justify-content: flex-start;}
 .detail-panel-badge{font-size: 11px; font-weight: bold; padding: 3px 10px; border-radius: var(--radius-full); text-transform: uppercase; letter-spacing: 0.5px;}
 .detail-panel-badge.is-five{background-color: rgba(255,194,71,0.15); color: var(--five);}
 .detail-panel-badge.is-four{background-color: rgba(193,123,240,0.15); color: var(--four);}
@@ -666,17 +672,17 @@ html.panel-open, body.panel-open{overflow: hidden; overscroll-behavior: none;}
    strip, so the header (and its content: avatar/name/badges, on Timeline's
    character panel specifically — Calendar's day panel has no header
    avatar) scales up to match rather than just the width growing alone.
-   `.detail-panel-header .phase-face-lg` (not the bare `.phase-face-lg`
+   `.detail-cover .phase-face-lg` (not the bare `.phase-face-lg`
    rule elsewhere in this file) so this only resizes the header's own
    avatar, not the 540 identical portraits on the Timeline's actual phase
    cards that class also styles. */
 @media (min-width: 768px){
 	.detail-panel{width: min(560px, 92vw);}
-	.detail-panel-header{min-height: 240px; padding-left: 40px; padding-right: 40px;}
-	.detail-panel-header.is-character .phase-face-lg{width: 88px; height: 88px;}
+	.detail-cover{min-height: 240px; padding-left: 40px; padding-right: 40px;}
+	.detail-cover.is-character .phase-face-lg{width: 88px; height: 88px;}
 	.detail-panel-name{font-size: 28px;}
 	.detail-panel-badge{font-size: 12px; padding: 4px 12px;}
-	.detail-panel-content{padding-left: 32px; padding-right: 32px;}
+	.detail-cover-body{padding-left: 32px; padding-right: 32px;}
 }
 
 @media (max-width: 767px){
@@ -728,4 +734,115 @@ html.panel-open, body.panel-open{overflow: hidden; overscroll-behavior: none;}
 		background-color: var(--glass-border-hover);
 	}
 	.detail-panel-topbar{display: none;}
+}
+
+/* Shared character history. Calendar’s day view uses its own layout. */
+.detail-cover-view.is-character-view{
+	--history-muted: #bdc7dc;
+	--history-gold: #f6d798;
+	font-family: system-ui, sans-serif;
+}
+.detail-cover-view.is-character-view .detail-cover.is-character{
+	min-height: clamp(112px, 17vw, 168px);
+}
+.detail-cover-view.is-character-view .detail-cover.is-character .detail-panel-name{
+	font: 400 clamp(28px, 4.5vw, 49px)/1.02 Georgia, serif;
+}
+.detail-cover-view.is-character-view .detail-cover-body{padding-top: 12px;}
+.character-summary{
+	display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 6px; margin: 0; padding: 0;
+}
+.character-summary > div{
+	min-width: 0; padding: 8px clamp(6px, 1.1vw, 12px);
+	background: #151d32; border: 1px solid var(--glass-border); border-radius: 7px;
+}
+.character-summary dt{
+	color: var(--history-muted); font-size: 11px; line-height: 1.25;
+}
+.character-summary dd{
+	margin: 3px 0 0; color: #f4eee4;
+	font-size: clamp(12px, 1.8vw, 17px); font-weight: 650; line-height: 1.25;
+}
+.character-summary time{
+	display: block; margin-top: 3px; color: var(--history-muted); font-size: 11px; font-weight: 400;
+}
+.character-history-heading{
+	margin: 19px 0 3px; color: #f4eee4; font: 400 25px/1.1 Georgia, serif;
+}
+.detail-cover-view.is-character-view .char-appear-row{
+	display: grid; grid-template-columns: 9px minmax(0, 1fr) auto;
+	align-items: center; gap: 8px; border-bottom: 1px solid var(--glass-border);
+}
+.detail-cover-view.is-character-view .char-appear-label{gap: 4px; border-bottom: 0;}
+.detail-cover-view.is-character-view .char-appear-rail{align-self: stretch;}
+.detail-cover-view.is-character-view .char-appear-version{font-size: 13px; line-height: 1.3;}
+.detail-cover-view.is-character-view .char-appear-meta{flex-wrap: wrap; gap: 2px 6px;}
+.detail-cover-view.is-character-view .char-appear-date{order: -1; color: var(--history-muted);}
+.detail-cover-view.is-character-view .char-appear-date::before{content: none;}
+.detail-cover-view.is-character-view .char-appear-tag{
+	padding: 2px 5px; border-radius: 4px; background: var(--glass);
+	color: var(--history-muted); font-size: 10px;
+}
+.detail-cover-view.is-character-view .char-appear-tag.is-release{color: var(--history-gold);}
+.char-appear-jump{
+	padding: 7px 6px; border: 1px solid var(--glass-border);
+	border-radius: 6px; background: #151d32; color: var(--history-gold);
+	font: 650 11px/1.2 system-ui, sans-serif; cursor: pointer;
+}
+.char-appear-jump:hover{border-color: var(--history-gold);}
+.char-appear-jump:focus-visible, .detail-panel-close:focus-visible{
+	outline: 2px solid var(--history-gold); outline-offset: 2px;
+}
+
+.character-appearance-strip{
+	--marker-size: 24px;
+	margin: 14px 0 0; padding: 10px 10px 8px;
+	border: 1px solid var(--glass-border); border-radius: 7px;
+	background: #141b2d;
+}
+.character-appearance-strip figcaption{
+	display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+	gap: 3px 10px; color: #f4eee4; font-size: 12px; font-weight: 650;
+}
+.character-appearance-gap-label{color: var(--history-gold); font-size: 11px; font-weight: 500;}
+.character-appearance-track{
+	position: relative; margin: 0 calc(var(--marker-size) / 2) 0;
+	height: calc(var(--marker-size) * var(--lanes));
+}
+.character-appearance-track::before, .character-appearance-gap{
+	position: absolute; top: calc(var(--marker-size) / 2 - 1px); height: 2px;
+	background: var(--line);
+}
+.character-appearance-track::before{content: ""; inset-inline: 0;}
+.character-appearance-gap{background: var(--history-gold);}
+.character-appearance-marker{
+	--marker-color: #c3afe9;
+	position: absolute; left: var(--position); top: calc(var(--lane) * var(--marker-size));
+	display: grid; place-items: center; width: var(--marker-size); height: var(--marker-size);
+	padding: 0; border: 0; border-radius: 50%; transform: translateX(-50%);
+	background: transparent; cursor: pointer;
+}
+.character-appearance-marker::after{
+	content: ""; width: 8px; height: 8px; border-radius: 50%;
+	background: var(--marker-color); box-shadow: 0 0 0 2px #141b2d;
+}
+.character-appearance-marker.is-release{--marker-color: var(--history-gold);}
+.character-appearance-marker.is-chronicled{--marker-color: var(--chronicled);}
+.character-appearance-marker.is-lightrace{--marker-color: var(--lightrace);}
+.character-appearance-marker:hover::after{box-shadow: 0 0 0 2px #141b2d, 0 0 0 4px var(--marker-color);}
+.character-appearance-marker:focus-visible{outline: 2px solid var(--history-gold); outline-offset: -2px;}
+.character-appearance-years{
+	position: relative; height: 17px; margin: 7px calc(var(--marker-size) / 2) 0;
+	color: var(--history-muted); font-size: 10px; line-height: 1;
+}
+.character-appearance-years span{position: absolute; bottom: 0; height: 100%; transform: translateX(-50%);}
+.character-appearance-years span::after{
+	content: ""; position: absolute; bottom: -12px; left: 50%; width: 1px; height: 17px;
+	background: var(--line);
+}
+.character-appearance-marker::before{
+	content: ""; position: absolute; left: calc(50% - 0.5px);
+	bottom: 50%; width: 1px; height: calc(var(--lane) * var(--marker-size));
+	background: var(--line); pointer-events: none;
 }

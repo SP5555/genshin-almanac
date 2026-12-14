@@ -13,46 +13,44 @@
 
   <div class="region-bg is-active" id="clocksBg"></div>
 
-  <header class="site-header not-selectable">
-    <div class="site-header-inner container">
-      <a href="index.html" class="site-brand">Genshin Almanac<span id="brandLiveDot" class="brand-live-dot" aria-hidden="true"></span></a>
-      <nav class="page-nav">
-        <a href="timeline.html" class="page-nav-link">Timeline</a>
-        <a href="calendar.html" class="page-nav-link">Calendar</a>
-        <a href="clocks.html" class="page-nav-link is-active">Server Clocks</a>
-      </nav>
-    </div>
-  </header>
+  <header class="site-header not-selectable" data-page="clocks"></header>
 
   <main id="clocksRoot" class="clocks-root">
     <div class="container">
 
-      <section class="clocks-intro">
-        <h1 class="clocks-title">Server Clocks</h1>
-        <p class="clocks-subtitle">
-          Daily reset countdowns for all four servers, plus an estimated countdown to
-          the next version update — everything shown converted to your own local time.
-        </p>
-        <p class="clocks-tz-note" id="clocksTzNote"></p>
-      </section>
+      <div class="clocks-overview">
+        <section class="clocks-intro" aria-labelledby="clocksTitle">
+          <h1 class="clocks-title" id="clocksTitle">Server<br>Clocks</h1>
+          <p class="clocks-subtitle">Daily resets and version updates in your local time.</p>
+          <p class="clocks-tz-note" id="clocksTzNote"></p>
+          <p class="clocks-next-reset" id="clocksNextReset"></p>
+        </section>
 
-      <section class="clocks-section">
-        <h2 class="clocks-section-title">Daily Reset</h2>
-        <p class="clocks-section-desc">
-          Each server resets independently at 4:00 AM its own server time — Asia and
-          TW/HK/MO happen to share a time zone, but all four are separate servers. The
-          week strip below each clock marks the current in-game day.
-        </p>
+        <section class="update-card" aria-labelledby="updateTitle">
+          <h2 id="updateTitle">Next version update</h2>
+          <div id="updateCard"><p class="update-desc">Loading version data…</p></div>
+        </section>
+      </div>
+
+      <section class="clocks-section" aria-labelledby="dailyResetTitle">
+        <div class="clocks-section-header">
+          <h2 class="clocks-section-title" id="dailyResetTitle">Daily resets</h2>
+          <p class="clocks-section-desc">Each server resets at 4:00 AM server time.</p>
+        </div>
+        <figure class="reset-timeline" aria-labelledby="resetTimelineTitle">
+          <figcaption>
+            <span id="resetTimelineTitle">The next 24 hours</span>
+            <span class="reset-day-key">Local daytime · 6 AM–6 PM</span>
+          </figcaption>
+          <div class="reset-plot">
+            <div class="reset-band" id="resetBand" aria-hidden="true"></div>
+            <div class="reset-hours" id="resetHours" aria-hidden="true"></div>
+            <div class="reset-events" id="resetEvents"></div>
+            <span class="reset-boundary is-start">Now</span>
+            <span class="reset-boundary is-end">+24 hours</span>
+          </div>
+        </figure>
         <div class="clock-grid" id="dailyClockGrid"></div>
-      </section>
-
-      <section class="clocks-section">
-        <h2 class="clocks-section-title">Next Version Update</h2>
-        <p class="clocks-section-desc">
-          Unlike daily reset, a new version's maintenance starts at the same moment
-          for every server at once — so this is a single estimate, not one per server.
-        </p>
-        <div class="update-card" id="updateCard"></div>
       </section>
 
     </div>

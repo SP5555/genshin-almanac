@@ -54,4 +54,14 @@ function buildCanonicalData(data) {
 	return { canonicalNames, validPhaseKeys };
 }
 
-module.exports = { ROOT, readJSON, assetPath, slug, FULL_ROSTER, isFullRoster, listedNames, buildCanonicalData, unpackCharacters };
+function isRecord(value) {
+	return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function isIsoDate(value) {
+	if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+	let date = new Date(`${value}T00:00:00Z`);
+	return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+module.exports = { ROOT, readJSON, assetPath, slug, FULL_ROSTER, isFullRoster, listedNames, buildCanonicalData, unpackCharacters, isRecord, isIsoDate };

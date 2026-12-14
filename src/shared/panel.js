@@ -17,6 +17,7 @@
  *   resizes).
  * @param {() => void} renderFn - mutates the DOM to the new state, called
  *   once invisible.
+ * @returns {(() => void) | undefined} Cancels a pending swap and releases the height lock.
  * @param {number} [fadeMs] - wait before swapping (default 200, matching
  *   every current caller's own CSS transition duration).
  *
@@ -30,7 +31,7 @@ export function swapWithFade(container, fadeEls, renderFn, fadeMs = 200) {
 	let startHeight = container.getBoundingClientRect().height;
 	container.style.height = startHeight + "px";
 	fadeEls.forEach(el => el.classList.add("is-fading"));
-	setTimeout(() => {
+	let timeout = setTimeout(() => {
 		renderFn();
 		container.style.height = "auto";
 		let endHeight = container.getBoundingClientRect().height;
@@ -38,7 +39,15 @@ export function swapWithFade(container, fadeEls, renderFn, fadeMs = 200) {
 		container.offsetHeight; // force reflow so the revert above commits before animating
 		container.style.height = endHeight + "px";
 		fadeEls.forEach(el => el.classList.remove("is-fading"));
+		timeout = null;
 	}, fadeMs);
+	return () => {
+		if (timeout === null) return;
+		clearTimeout(timeout);
+		timeout = null;
+		container.style.height = "";
+		fadeEls.forEach(el => el.classList.remove("is-fading"));
+	};
 }
 
 /**
@@ -79,4 +88,78 @@ export function initPanelGrabberDrag(onDismiss) {
 	}
 	grabber.addEventListener("pointerup", endGrabberDrag);
 	grabber.addEventListener("pointercancel", endGrabberDrag);
+}
+
+export function createDetailDialog(panel, backdrop) {
+	const slot = panel.querySelector("[data-dialog-view]");
+	let opener;
+	let background = [];
+	let open = false;
+
+	panel.addEventListener("keydown", event => {
+		if (event.key !== "Tab") return;
+		let controls = [...panel.querySelectorAll("button, a[href], input, [tabindex]")]
+			.filter(node => node.tabIndex >= 0 && !node.disabled && node.getClientRects().length);
+		let first = controls[0];
+		let last = controls.at(-1);
+		if (!first) {
+			event.preventDefault();
+			return;
+		}
+		let focused = document.activeElement;
+		if (!controls.includes(focused) || focused === (event.shiftKey ? first : last)) {
+			event.preventDefault();
+			(event.shiftKey ? last : first).focus();
+		}
+	});
+
+	return {
+		slot,
+		setView(element, label) {
+			slot.replaceChildren(element);
+			panel.setAttribute("aria-label", label);
+		},
+		show(trigger = document.activeElement) {
+			if (!open) {
+				opener = trigger;
+				background = [...panel.parentElement.children].filter(node =>
+					node !== panel && node !== backdrop && !node.inert && node.tagName !== "SCRIPT");
+				background.forEach(node => { node.inert = true; });
+			}
+			open = true;
+			panel.inert = false;
+			panel.classList.add("is-open");
+			panel.setAttribute("aria-hidden", "false");
+			backdrop.classList.add("is-open");
+			document.documentElement.classList.add("panel-open");
+			document.body.classList.add("panel-open");
+			panel.focus({ preventScroll: true });
+		},
+		hide() {
+			if (!open) return;
+			open = false;
+			panel.classList.remove("is-open");
+			backdrop.classList.remove("is-open");
+			document.documentElement.classList.remove("panel-open");
+			document.body.classList.remove("panel-open");
+			background.forEach(node => { node.inert = false; });
+			if (opener?.isConnected) opener.focus({ preventScroll: true });
+			if (panel.contains(document.activeElement)) document.activeElement.blur();
+			panel.inert = true;
+			panel.setAttribute("aria-hidden", "true");
+		},
+	};
+}
+
+// An optional layout for views with a fixed cover and an independently
+// scrolling body. The dialog itself accepts any view element.
+export function createCoverView() {
+	const element = document.createElement("div");
+	element.className = "detail-cover-view";
+	const cover = document.createElement("header");
+	cover.className = "detail-cover";
+	const body = document.createElement("div");
+	body.className = "detail-cover-body";
+	element.append(cover, body);
+	return { element, cover, body };
 }

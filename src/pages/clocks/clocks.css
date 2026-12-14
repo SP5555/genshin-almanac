@@ -1,186 +1,189 @@
-/* ---------- Server Clocks page (page-specific, not loaded by index.html) ---------- */
-
-/* Background: single static image, same blur/dark-tint recipe as the
-   Timeline/Landing .region-bg (src/styles/base.css), just no fade since
-   there's only one image. Was misplaced in the old shared
-   style.css despite being Clocks-only — moved here since nothing else loads it. */
 #clocksBg{
-	background-image: linear-gradient(rgba(7,7,12,0.78), rgba(7,7,12,0.9)), url("../../../assets/backgrounds/server-clocks.webp");
+	background-image: linear-gradient(110deg, rgba(9, 15, 31, 0.62), rgba(10, 14, 29, 0.86)),
+		linear-gradient(0deg, #0b0e1c, transparent 80%), url("../../../assets/backgrounds/server-clocks.webp");
 }
-.clocks-root{position: relative; z-index: 1; min-height: 60vh; padding: 20px 0 60px 0;}
-
-/* Intro animation: the Timeline uses scroll-triggered reveal (see .vt-block in
-   timeline.css), but this page is short enough to fit in a viewport or two, so a
-   one-shot staggered fade-up on load fits better than wiring up an
-   IntersectionObserver for content that's mostly already visible anyway.
-   transform/opacity only, per the animation-perf rule in AGENTS.md. Cards built
-   dynamically by clocks.js still animate correctly — a CSS animation starts
-   whenever the element is actually inserted into the DOM, not at page-load time. */
-@keyframes clocks-reveal{
-	from{opacity: 0; transform: translateY(16px);}
-	to{opacity: 1; transform: translateY(0);}
+.clocks-root{
+	position: relative; z-index: 1; min-height: 65vh;
+	padding: clamp(28px, 4vw, 56px) 0 clamp(46px, 6vw, 86px);
+	font-family: system-ui, sans-serif;
+	color: #f4eee4;
+	--clocks-muted: #bdc7dc;
+	--clocks-gold: #f6d798;
+	--clocks-border: rgba(181, 195, 231, 0.24);
 }
-.clocks-intro, .clocks-section-title, .clocks-section-desc, .clock-card, .update-card{
-	animation: clocks-reveal 0.6s ease both;
-}
-/* .clocks-intro is also a <section>, so it's sibling #1 — Daily Reset is
-   nth-of-type(2), Next Version Update is nth-of-type(3), not 1/2. */
-.clocks-section:nth-of-type(2) .clocks-section-title{animation-delay: 0.10s;}
-.clocks-section:nth-of-type(2) .clocks-section-desc{animation-delay: 0.16s;}
-.clock-card:nth-child(1){animation-delay: 0.26s;}
-.clock-card:nth-child(2){animation-delay: 0.32s;}
-.clock-card:nth-child(3){animation-delay: 0.38s;}
-.clock-card:nth-child(4){animation-delay: 0.44s;}
-.clocks-section:nth-of-type(3) .clocks-section-title{animation-delay: 0.50s;}
-.clocks-section:nth-of-type(3) .clocks-section-desc{animation-delay: 0.56s;}
-.update-card{animation-delay: 0.64s;}
-@media (prefers-reduced-motion: reduce){
-	.clocks-intro, .clocks-section-title, .clocks-section-desc, .clock-card, .update-card{
-		animation: none;
-	}
-}
-
-.clocks-intro{padding: 36px 0 4px 0; text-align: center;}
+.clocks-overview{display: grid; gap: clamp(22px, 4vw, 56px);}
+.clocks-intro{align-self: center;}
 .clocks-title{
-	font-size: 28px; font-weight: bold; letter-spacing: 0.5px;
-	background: linear-gradient(90deg, var(--five), var(--four));
-	-webkit-background-clip: text; background-clip: text; color: transparent;
-	display: inline-block;
+	font: 400 clamp(55px, 8vw, 114px)/0.88 Georgia, serif;
+	letter-spacing: -0.065em;
 }
-.clocks-subtitle{font-size: 13px; color: var(--text-dim); max-width: 480px; margin: 10px auto 0; line-height: 1.5;}
-.clocks-tz-note{font-size: 11.5px; color: var(--text-dim); margin-top: 10px;}
-.clocks-tz-note strong{color: var(--text); font-weight: bold; cursor: help;}
+.clocks-subtitle{
+	max-width: 28ch; margin-top: 18px; color: var(--clocks-muted);
+	font-size: clamp(15px, 1.5vw, 19px); line-height: 1.55;
+}
+.clocks-tz-note{margin-top: 14px; font-size: 13px; color: var(--clocks-muted);}
+.clocks-tz-note strong{margin-inline-start: 4px; font-weight: 650; color: var(--clocks-gold);}
+@media (min-width: 900px){
+	.clocks-overview{grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);}
+}
 
-.clocks-section{margin-top: 44px;}
-.clocks-section-title{font-size: 19px; font-weight: bold; color: var(--text);}
-.clocks-section-desc{font-size: 12.5px; color: var(--text-dim); margin-top: 4px; max-width: 560px; line-height: 1.5;}
-
-/* ---------- daily reset ring cards ---------- */
+.update-card, .clock-card{
+	min-width: 0; border: 1px solid var(--clocks-border); border-radius: 14px;
+	background: linear-gradient(145deg, #1c2843, #101628);
+}
+.update-card{
+	padding: clamp(14px, 2.7vw, 36px);
+	background: linear-gradient(135deg, #252940, #171b30 70%);
+	box-shadow: 0 20px 58px rgba(3, 6, 16, 0.42);
+}
+.update-card h2, .clocks-section-title{
+	font: 400 clamp(26px, 3.4vw, 44px)/1.12 Georgia, serif;
+}
+.update-meta{display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px;}
+.update-badge{
+	padding: 4px 8px; border-radius: 4px;
+	background: rgba(228, 173, 111, 0.12); color: #f3c291;
+	font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+}
+.update-target{font-size: 13px; color: var(--clocks-muted);}
+.update-card.is-confirmed{border-color: #a58c61;}
+.update-card.is-confirmed .update-badge{color: var(--clocks-gold);}
+.update-card.is-overdue{border-color: var(--chronicled);}
+.update-countdown{
+	display: flex; flex-wrap: wrap; gap: 8px clamp(10px, 3vw, 32px);
+	margin-top: 15px; font-variant-numeric: tabular-nums;
+}
+.update-countdown-prefix{margin-top: 14px; color: #f3c291; font-size: 13px;}
+.dur-part{display: flex; flex-direction: column;}
+.dur-part[hidden]{display: none;}
+.update-countdown .dur-num{font-size: clamp(28px, 4.4vw, 63px); font-weight: 650; line-height: 1;}
+.dur-unit, .clock-readout-unit{color: var(--clocks-muted); font-size: 11px; line-height: 1.35; margin-top: 4px;}
+.update-bar-track{
+	height: 4px; margin-top: 20px; overflow: hidden; border-radius: var(--radius-full);
+	background: var(--clocks-border);
+}
+.update-bar-fill{
+	width: 100%; height: 100%; transform: scaleX(0); transform-origin: left;
+	background: linear-gradient(90deg, #ba805f, var(--clocks-gold));
+}
+.update-bar-label{
+	display: flex; justify-content: space-between; gap: 10px; margin-top: 7px;
+	font-size: 11px; color: var(--clocks-muted);
+}
+.update-desc, .clocks-section-desc{margin-top: 12px; color: var(--clocks-muted); font-size: 13px; line-height: 1.55;}
+.clocks-section{margin-top: clamp(28px, 4vw, 56px);}
+.clocks-section-header{
+	display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; justify-content: space-between;
+}
+.clocks-section-desc{margin-top: 0;}
 .clock-grid{
-	display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;
-	margin-top: 20px;
+	display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px;
+	margin-top: 14px;
 }
-@media (min-width: 768px){ .clock-grid{grid-template-columns: repeat(4, 1fr); gap: 18px;} }
+@media (min-width: 480px){
+	.clock-grid{grid-template-columns: repeat(2, minmax(0, 1fr));}
+}
+@media (min-width: 900px){
+	.clock-grid{grid-template-columns: repeat(4, minmax(0, 1fr));}
+}
+
+/* One elapsed-time scale for all four servers. */
+.reset-timeline{
+	--reset-day: #e1bd87;
+	--reset-night: #536b9a;
+	margin: 14px 0 0; padding: clamp(12px, 2vw, 22px);
+	border: 1px solid var(--clocks-border); border-radius: 14px;
+	background: linear-gradient(145deg, #1c2843, #101628);
+}
+.reset-timeline figcaption{
+	display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+	gap: 4px 12px; color: #f4eee4; font-size: 14px; font-weight: 650;
+}
+.reset-day-key{display: inline-flex; align-items: center; gap: 6px; color: var(--clocks-muted); font-size: 11px; font-weight: 400;}
+.reset-day-key::before{content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--reset-day);}
+.reset-plot{position: relative; height: 124px; margin-inline: 8px;}
+.reset-band{
+	position: absolute; inset-inline: 0; top: 79px; height: 12px;
+	background: linear-gradient(90deg, var(--day-night, var(--reset-night) 0%, var(--reset-night) 100%));
+	border-radius: 8px;
+}
+.reset-band::before{
+	content: ""; position: absolute; left: 0; top: 50%; transform: translate(-50%, -50%);
+	width: 8px; height: 8px; border-radius: 50%; background: #f4eee4;
+	box-shadow: 0 0 0 2px #151d32;
+}
+.reset-hours{position: absolute; inset: 0; pointer-events: none;}
+.reset-hour-mark{
+	position: absolute; left: var(--position); top: 91px;
+	width: 1px; height: 4px; transform: translateX(-50%);
+	background: rgba(189, 199, 220, 0.44);
+}
+.reset-hour-mark.is-major{height: 7px; background: var(--clocks-muted);}
+.reset-event, .reset-events{position: absolute; inset: 0;}
+.reset-event::before{
+	content: ""; position: absolute; left: var(--position); top: 72px; width: 2px; height: 26px;
+	transform: translateX(-50%); background: #e2ecff; border-radius: 2px;
+}
+.reset-event.is-next-reset::before{background: var(--clocks-gold); box-shadow: 0 0 0 2px #624f36;}
+.reset-event-label{
+	position: absolute; left: clamp(72px, var(--position), calc(100% - 72px)); bottom: 58px;
+	transform: translateX(-50%); display: grid; gap: 3px; width: 144px; text-align: center;
+	color: #f4eee4; font-size: 12px; line-height: 1.25;
+}
+.reset-event-label strong{font-weight: 700;}
+.reset-event-label time{color: var(--clocks-muted); font-size: 11px;}
+.reset-event.is-next-reset strong{color: var(--clocks-gold);}
+.reset-boundary{position: absolute; top: 104px; color: var(--clocks-muted); font-size: 11px;}
+.reset-boundary.is-start{left: 0; font-weight: 700; color: #f4eee4;}
+.reset-boundary.is-end{right: 0;}
+@media (max-width: 900px){
+	.reset-plot{height: 284px; margin: 24px 4px 18px;}
+	.reset-band{
+		inset: 0 auto 0 8px; width: 10px; height: auto;
+		background: linear-gradient(180deg, var(--day-night, var(--reset-night) 0%, var(--reset-night) 100%));
+	}
+	.reset-band::before{left: 50%; top: 0;}
+	.reset-hour-mark{
+		left: 18px; top: var(--position); width: 4px; height: 1px; transform: translateY(-50%);
+	}
+	.reset-hour-mark.is-major{width: 7px; height: 1px;}
+	.reset-event::before{left: 3px; top: var(--position); width: 20px; height: 2px; transform: translateY(-50%);}
+	.reset-event-label{
+		left: 36px; right: 0; top: var(--position); bottom: auto;
+		transform: translateY(-50%); width: auto; text-align: left;
+	}
+	.reset-boundary.is-start{top: -19px;}
+	.reset-boundary.is-end{top: calc(100% + 6px); left: 0; right: auto;}
+}
 
 .clock-card{
-	display: flex; flex-direction: column; align-items: center; gap: 8px;
-	min-width: 0; /* grid items default to their content's min-content width, which
-	                 broke this at 4-column widths — this lets the card actually
-	                 shrink to fit its column instead of overflowing it */
-	padding: 22px 12px 18px;
-	background-color: var(--glass); border: 1px solid var(--glass-border);
-	border-radius: var(--radius-md);
-	backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-	transition: background-color 0.25s, border-color 0.25s;
+	display: grid; justify-items: start; align-content: start; gap: 7px;
+	padding: 14px;
 }
-.clock-card:hover{background-color: var(--glass-hover); border-color: var(--glass-border-hover);}
-
-.clock-ring-wrap{position: relative; width: 88px; height: 88px;}
-/* svg{overflow:hidden} is the browser default and clips anything past the
-   120x120 viewBox — including the drop-shadow glow on the ring stroke below,
-   since it sits close to the edge. overflow:visible lets the glow bleed out. */
-.clock-ring{width: 100%; height: 100%; overflow: visible; transform: rotate(-90deg);}
-.clock-ring-track{fill: none; stroke: var(--glass-border); stroke-width: 8;}
-.clock-ring-progress{
-	fill: none; stroke: var(--five); stroke-width: 8; stroke-linecap: round;
-	filter: drop-shadow(0 0 4px var(--five-glow));
-	transition: stroke-dashoffset 1s cubic-bezier(0.25, 1, 0.5, 1);
-}
-/* Remaining time lives under the ring, not in the hole — h/m/s stay the
-   same size. Version-card `.dur` is the inline suffix form. */
+.clock-card-header{text-align: left;}
+.clock-server-name{font: 400 clamp(22px, 2.1vw, 30px)/1.12 Georgia, serif;}
+.clock-server-offset{color: var(--clocks-muted); font-size: 11px; margin-top: 3px;}
+.clock-card.is-next-reset{border-color: #a58c61;}
+.clock-next-label{color: var(--clocks-gold); font-size: 11px; font-weight: 650;}
 .clock-readout{
-	display: flex; justify-content: center; gap: 14px;
+	display: flex; justify-content: center; gap: 4px;
 	font-variant-numeric: tabular-nums;
 }
 .clock-readout-cell{
 	display: flex; flex-direction: column; align-items: center;
-	min-width: 3.2ch;
+	min-width: 2.7ch;
 }
-.clock-readout-cell .dur-num{
-	font-size: 22px; font-weight: bold; color: var(--text); line-height: 1;
-}
-.clock-readout-unit{
-	font-size: 11px; font-weight: bold; color: var(--text-dim);
-	margin-top: 4px; letter-spacing: 0.4px;
-}
-
-.dur{
-	display: inline-flex; align-items: baseline; gap: 0.32em;
-	white-space: nowrap; font-variant-numeric: tabular-nums;
-}
-.dur-part{display: inline-flex; align-items: baseline;}
-.dur-part[hidden]{display: none;}
-.dur-unit{
-	font-size: 0.58em; font-weight: bold; color: var(--text-dim);
-	margin-left: 0.06em;
-}
-
-.clock-weekstrip{display: flex; gap: 3px; margin-top: 6px; flex-shrink: 0;}
+.clock-readout-cell .dur-num{font-size: clamp(18px, 1.9vw, 24px); font-weight: 650; line-height: 1;}
+.clock-local-time{ font-size: 13px; font-weight: 650; text-align: center;}
+.clock-weekstrip{ display: flex; gap: 4px;}
 .clock-weekday-letter{
-	width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0;
-	display: flex; align-items: center; justify-content: center;
-	font-size: 9px; font-weight: bold; color: var(--letter-color);
-	opacity: 0.45;
-	transition: opacity 0.2s, background-color 0.2s, color 0.2s;
+	display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%;
+	font-size: 10px; font-weight: 650; color: var(--clocks-muted);
 }
-.clock-weekday-letter.is-today{
-	opacity: 1;
-	background-color: var(--letter-color);
-	color: var(--bg);
-}
-.clock-server-name{font-size: 14px; font-weight: bold; color: var(--text); margin-top: 2px;}
-.clock-local-time{font-size: 11px; color: var(--text-dim); text-align: center;}
+.clock-weekday-letter.is-today{background: var(--letter-color); color: #fff;}
+.clock-weekday-letter.is-today:last-child{color: #171729;}
 
-/* ---------- version update card ---------- */
-/* Dashed border + bronze accent, permanently — this is always a computed
-   ~42-day estimate (see AGENTS.md), never a confirmed date, so it's kept
-   visually distinct from the daily-reset rings on purpose. */
-.update-card{
-	margin-top: 20px;
-	display: flex; flex-wrap: wrap; align-items: center; gap: 26px;
-	padding: 24px 26px;
-	background-color: var(--glass); border: 1px dashed var(--chronicled-glow);
-	border-radius: var(--radius-md);
-	backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-	transition: border-color 0.3s;
+.clocks-next-reset{display: none;}
+@media (max-width: 768px){
+	.clocks-next-reset{display: block; margin-top: 9px; color: var(--clocks-gold); font-size: 13px;}
 }
-/* Estimate has quietly expired (data.json probably fell behind) — swap dashed
-   "still counting down" for a solid border so it reads as something to check,
-   without inventing a whole new warning color for a state that, by design,
-   should rarely be seen. */
-.update-card.is-overdue{border: 1px solid var(--chronicled);}
-/* The newest data.json entry is a known-but-not-yet-live version (its own
-   date is still in the future) — a real confirmed fact, not a guess, so this
-   gets the same solid-gold treatment as the daily-reset rings instead of the
-   dashed "estimate" look. */
-.update-card.is-confirmed{border: 1px solid var(--five-glow);}
-.update-badge{
-	font-size: 10.5px; font-weight: bold; letter-spacing: 0.5px; text-transform: uppercase;
-	color: var(--chronicled); background-color: rgba(201, 138, 75, 0.14);
-	border: 1px solid var(--chronicled-glow);
-	padding: 3px 9px; border-radius: var(--radius-full);
-	display: inline-block;
-}
-.update-card.is-overdue .update-badge{background-color: rgba(201, 138, 75, 0.28);}
-.update-card.is-confirmed .update-badge{
-	color: var(--five); background-color: rgba(255, 194, 71, 0.14); border-color: var(--five-glow);
-}
-.update-main{flex: 1; min-width: 230px;}
-.update-countdown{
-	display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4em;
-	font-size: 28px; font-weight: bold; color: var(--text);
-	margin-top: 8px;
-}
-.update-countdown-prefix{font-size: 0.55em; color: var(--text-dim);}
-.update-countdown .dur{gap: 0.4em;}
-.update-desc{font-size: 12.5px; color: var(--text-dim); margin-top: 8px; line-height: 1.6; max-width: 480px;}
-.update-desc strong{color: var(--text); font-weight: bold;}
-
-.update-bar-wrap{flex: 1; min-width: 200px;}
-.update-bar-track{height: 8px; border-radius: var(--radius-full); background-color: var(--glass-border); overflow: hidden;}
-.update-bar-fill{
-	height: 100%; width: 0%;
-	background: linear-gradient(90deg, var(--chronicled), var(--five));
-	border-radius: var(--radius-full); transition: width 1s cubic-bezier(0.25, 1, 0.5, 1);
-}
-.update-bar-label{font-size: 11px; color: var(--text-dim); margin-top: 6px; display: flex; justify-content: space-between;}

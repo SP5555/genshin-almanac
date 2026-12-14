@@ -46,21 +46,21 @@ Heizou, Wanderer.
 
 ## Detail panel
 
-`#detailPanel` is shared with Calendar (not `charPanel`). One header
-element, two layouts: default centered column vs
-`.detail-panel-header.is-character` (namecard title card: art layer +
-left-weighted scrim, type overlaid). The next view has to leave it in
-the right state because the header isn't torn down. `buildCharacterHeader()`
-always shows a release-style hero shot — halo + bloom, not tied to
-whether *this* appearance was a debut.
+The shared dialog owns its viewport, controls, and focus lifecycle. Each
+view mounts one element and supplies an accessible name. The character
+view uses a namecard cover and a scrolling history. Calendar’s day view
+can use the same optional cover layout or supply another structure.
 
-Appearance rows `jumpToCard()` without closing the panel. Desktop used
+The summary distinguishes a tracked debut from the launch roster.
+The banner history sorts by appearance date, since special Wishes can
+be indexed after a regular phase that started later. Each row’s
+**Jump to banner** button calls `jumpToCard()` and keeps the panel open. Desktop used
 to nudge `.timeline-root` with `transform`; the panel is a centered
 popup now. Scroll jumps use `src/shared/scroll.js` (rAF / vsync), not
 native `behavior: "smooth"`.
 
-**Shareable URLs:** `?char=` (display name or alias) and `?v=` (patch or
-major). All updates are `replaceState`, so Close keeps the current
+**Shareable URLs:** `?char=` (display name or alias), `?v=` (patch or
+major), and optional `phase=` (a specific phase within that patch). All updates are `replaceState`, so Close keeps the current
 scroll (a `pushState` overlay made Close = `history.back()`, which
 restored the pre-open position and undid `jumpToCard()`). Browser Back
 leaves the page, not the previous character. Other params (`fakeDate`)
@@ -74,15 +74,11 @@ topbar (where Back lives) is hidden on mobile.
 
 ## Banner variants
 
-Chronicled: extra card after the named phase. 4-stars are pre-split into
-two `.phase-four-col` columns (a wrapped list of a dozen names didn't
-read as a grid). Those columns overflow between ~480–768px — a single
-column against a near-zero-width parent still sizes to min-content — so
-Chronicled stacks at 768px, same as the general `<480px` rule.
-
-Lightrace: same layout, `--lightrace` accent. Its `"4"` is `"*"` (see
-schema above), so the card shows a live-derived count rather than one
-icon per name.
+Chronicled Wish uses a bronze collection card with a grid of featured
+five-stars and a wrapping row of four-stars. Its heading is the theme,
+while appearance history uses the full “Chronicled Wish — theme” label.
+Lightrace uses the same layout with blue accents and derives the four-star count
+from the full-roster sentinel.
 
 ## Region background
 
@@ -116,7 +112,12 @@ divs on an un-virtualized timeline); a single `repeating-conic-gradient`
 
 ## Live marker
 
-Ripple on the most recently launched entry, only if that instant is
+Gold marker on the most recently launched entry, only if that instant is
 within 42 days — a stale dataset must not claim an old patch is live.
 Same `liveBannerState()` as the header live-dot and landing spotlight.
+The intro shortcut jumps to the live patch and the active phase card is
+labeled within that patch. Both cues depend on the same live window.
 A version can be pre-staged in `versions.json` ahead of 06:00 CST.
+
+Chronicled Wish shares the live marker when its recorded parent phase is
+active. The data stores a phase number for Chronicled Wish.

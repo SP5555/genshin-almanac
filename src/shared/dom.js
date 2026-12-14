@@ -56,21 +56,7 @@ export function rarityBadge(rarity) {
 }
 
 /**
- * Wires click + Enter/Space keydown on `el` to the same zero-arg action —
- * the "clickable text that also acts like a button" pattern (e.g. a
- * char-appear-row's jumpable version link).
- * @param {Element} el
- * @param {() => void} action
- */
-export function onActivate(el, action) {
-	el.addEventListener("click", action);
-	el.addEventListener("keydown", e => {
-		if (e.key === "Enter" || e.key === " ") { e.preventDefault(); action(); }
-	});
-}
-
-/**
- * Same pairing, delegated: fires `handler(trigger)` on a click or Enter/
+ * Delegated activation: fires `handler(trigger)` on a click or Enter/
  * Space keydown anywhere inside `container` whose target matches `selector`.
  * @param {Element} container
  * @param {string} selector

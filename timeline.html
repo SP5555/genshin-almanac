@@ -9,48 +9,43 @@
   <link rel="stylesheet" type="text/css" href="src/styles/base.css">
   <link rel="stylesheet" type="text/css" href="src/pages/timeline/timeline.css">
 </head>
-<body>
+<body class="timeline-page">
 
   <div class="region-bg" id="regionBg"></div>
 
-  <header class="site-header not-selectable">
-    <div class="site-header-inner container">
-      <a href="index.html" class="site-brand">Genshin Almanac<span id="brandLiveDot" class="brand-live-dot" aria-hidden="true"></span></a>
-      <nav class="page-nav">
-        <a href="timeline.html" class="page-nav-link is-active">Timeline</a>
-        <a href="calendar.html" class="page-nav-link">Calendar</a>
-        <a href="clocks.html" class="page-nav-link">Server Clocks</a>
-      </nav>
-    </div>
-  </header>
+  <header class="site-header not-selectable" data-page="timeline"></header>
 
-  <nav class="version-nav not-selectable" id="versionNav"></nav>
-
-  <div class="char-search" id="charSearch">
-    <div class="char-search-bar">
-      <span class="char-search-icon" aria-hidden="true"></span>
-      <input type="text" class="char-search-input" id="charSearchInput" placeholder="Search characters..." autocomplete="off" aria-label="Search characters">
-    </div>
-    <div class="char-search-results" id="charSearchResults"></div>
-  </div>
 
   <section class="container timeline-intro">
     <h1 class="timeline-title">Timeline</h1>
-    <p class="timeline-subtitle">
-      Every character banner since version 1.0 — release dates, reruns, and
-      rate-ups, all in one scroll.
-    </p>
+    <p class="timeline-subtitle">Follow Teyvat’s character banners from the first wish through every debut and return.</p>
+    <a class="timeline-live-link" id="timelineLiveLink" hidden></a>
+    <div class="timeline-tools">
+      <div class="char-search" id="charSearch">
+        <div class="char-search-bar">
+          <span class="char-search-icon" aria-hidden="true"></span>
+          <input type="text" class="char-search-input" id="charSearchInput" placeholder="Search characters..." autocomplete="off" aria-label="Search characters">
+        </div>
+        <div class="char-search-results" id="charSearchResults"></div>
+      </div>
+      <label class="timeline-version-picker">Go to version
+        <select id="timelineVersionPicker"><option value="">Select a version</option></select>
+      </label>
+    </div>
   </section>
+
+  <nav class="version-nav not-selectable" id="versionNav" aria-label="Timeline chapters"></nav>
 
   <main id="timelineRoot" class="timeline-root"></main>
 
   <div id="detailPanelBackdrop" class="detail-panel-backdrop"></div>
-  <aside id="detailPanel" class="detail-panel" aria-hidden="true">
+  <aside id="detailPanel" class="detail-panel timeline-detail-panel" aria-hidden="true" role="dialog" aria-modal="true" tabindex="-1" inert>
     <div class="detail-panel-mobile-bar">
       <button class="detail-panel-back" aria-label="Back" hidden>
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
       <div class="detail-panel-grabber" id="detailPanelGrabber" aria-hidden="true"></div>
+      <button type="button" class="detail-panel-close" aria-label="Close character details">&times;</button>
     </div>
     <div class="detail-panel-topbar">
       <button class="detail-panel-back" aria-label="Back" hidden>
@@ -58,8 +53,7 @@
       </button>
       <button class="detail-panel-close" id="detailPanelClose" aria-label="Close character details">&times;</button>
     </div>
-    <div class="detail-panel-header" id="detailPanelHeader"></div>
-    <div class="detail-panel-content" id="detailPanelContent"></div>
+    <div class="detail-panel-view" data-dialog-view></div>
   </aside>
 
   <footer class="site-footer not-selectable">

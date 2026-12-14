@@ -23,17 +23,15 @@ up). There is no separate confirmed-date field — pre-staging the next
 version in `versions.json` is the confirmation. Anchored to 06:00 CST, not
 midnight UTC (that drifted the day-count by up to 8 hours).
 
-Weekday strip is Monday-first and flips at the 4am reset, not midnight.
-Colors avoid `--four` / `--five` except Sunday (every domain open), which
-gets `--five`. Viewer timezone is shown near the top because every clock
-says "your time." Remaining time uses unit suffixes (`39days 02hrs 26min 49sec`), not
-colons — colons mean a clock time on this page (`Resets 4:32 PM`). Seconds
-always show. Daily cards put the triplet *under* an empty ring so hrs/min/sec
-stay the same size; the version card keeps the inline suffix form.
+The reset timeline spans the next 24 elapsed hours and groups servers
+with the same reset instant. The background marks local 6 AM–6 PM and
+uses local-time boundaries so daylight-saving transitions can shift their
+position on the elapsed-time scale. The plot turns vertical on narrow
+screens. The weekday strip is Monday-first and changes at the 4 AM server
+reset. Sunday keeps a distinct accent because every domain is open.
 
-Ring fill waits for the card's entrance `animationend` — setting the
-value synchronously never transitions (no paint of the empty state).
-
-The same stacking-context trap as `AGENTS.md` gotcha #2 hit
-`.clocks-intro` / headings here too (plain text over a fixed full-
-viewport background).
+The update card pairs the viewer's local target date with the countdown
+and the elapsed share of the version cycle. Both countdowns use explicit
+units so they read differently from local clock times. The page detects
+the update status again each tick, including when a confirmed launch
+passes while the page is open.

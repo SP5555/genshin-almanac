@@ -86,11 +86,24 @@ export function highlightMatches(name, strippedQuery) {
 export function initCharSearch(getCharacterNames, characterAliases, onSelect) {
 	let input = document.getElementById("charSearchInput");
 	let results = document.getElementById("charSearchResults");
+	input.setAttribute("role", "combobox");
+	input.setAttribute("aria-autocomplete", "list");
+	input.setAttribute("aria-controls", results.id);
+	input.setAttribute("aria-expanded", "false");
+	results.setAttribute("role", "listbox");
+	results.setAttribute("aria-label", "Matching characters");
+
 	let currentMatches = [];
 	let activeIndex = -1;
 
 	function applyActiveClass() {
-		[...results.children].forEach((el, i) => el.classList.toggle("is-active", i === activeIndex));
+		[...results.children].forEach((el, i) => {
+			el.classList.toggle("is-active", i === activeIndex);
+			el.setAttribute("aria-selected", String(i === activeIndex));
+		});
+		let active = results.children[activeIndex];
+		if (active) input.setAttribute("aria-activedescendant", active.id);
+		else input.removeAttribute("aria-activedescendant");
 	}
 
 	function updateActiveHighlight() {
@@ -99,23 +112,25 @@ export function initCharSearch(getCharacterNames, characterAliases, onSelect) {
 		if (activeEl) activeEl.scrollIntoView({ block: "nearest" });
 	}
 
+	function closeResults() {
+		currentMatches = [];
+		activeIndex = -1;
+		results.replaceChildren();
+		results.classList.remove("has-results");
+		input.setAttribute("aria-expanded", "false");
+		input.removeAttribute("aria-activedescendant");
+	}
+
 	function selectResult(name) {
 		if (!name) return;
 		onSelect(name);
 		input.value = "";
-		currentMatches = [];
-		activeIndex = -1;
-		results.innerHTML = "";
-		results.classList.remove("has-results");
-		input.blur();
+		closeResults();
 	}
 
 	input.addEventListener("input", () => {
 		let strippedQuery = searchStrip(input.value.trim());
-		activeIndex = -1;
-		results.innerHTML = "";
-		results.classList.remove("has-results");
-		currentMatches = [];
+		closeResults();
 		if (!strippedQuery) return;
 
 		currentMatches = getCharacterNames()
@@ -132,6 +147,9 @@ export function initCharSearch(getCharacterNames, characterAliases, onSelect) {
 		currentMatches.forEach((name, i) => {
 			let item = document.createElement("div");
 			item.className = "char-search-result";
+			item.id = `character-search-match-${i}`;
+			item.setAttribute("role", "option");
+			item.setAttribute("aria-selected", "false");
 			item.appendChild(faceImg(name, "char-search-avatar"));
 
 			let textWrap = document.createElement("div");
@@ -162,8 +180,13 @@ export function initCharSearch(getCharacterNames, characterAliases, onSelect) {
 			results.appendChild(item);
 		});
 		results.classList.add("has-results");
+		input.setAttribute("aria-expanded", "true");
 	});
 
+	results.addEventListener("pointerdown", event => event.preventDefault());
+	document.getElementById("charSearch").addEventListener("focusout", event => {
+		if (!event.currentTarget.contains(event.relatedTarget)) closeResults();
+	});
 	results.addEventListener("mouseleave", () => {
 		activeIndex = -1;
 		applyActiveClass();
@@ -171,7 +194,11 @@ export function initCharSearch(getCharacterNames, characterAliases, onSelect) {
 
 	input.addEventListener("keydown", e => {
 		if (currentMatches.length === 0) return;
-		if (e.key === "ArrowDown") {
+		if (e.key === "Escape") {
+			e.preventDefault();
+			e.stopPropagation();
+			closeResults();
+		} else if (e.key === "ArrowDown") {
 			e.preventDefault();
 			activeIndex = Math.min(activeIndex + 1, currentMatches.length - 1);
 			updateActiveHighlight();

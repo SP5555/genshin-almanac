@@ -1,11 +1,9 @@
 # Landing page (`index.html` / `src/pages/landing/`)
 
-Cross-cutting notes live in `AGENTS.md`. No `.page-nav` entry for this
-page — the brand link already goes here. The `h1` matches the other
-pages' named titles. The tagline is a first-impression line picked at
-random from five on each load (inline script next to the `<p>`, not the
-deferred module, so it doesn't flash the fallback). Link cards stay
-in-voice rather than feature blurbs.
+Cross-cutting notes live in `AGENTS.md`. The desktop masthead pairs the
+site title with the banner spotlight. Below 900px the spotlight sits
+directly under the title. The three destination cards and archive ticker
+follow the spotlight in reading order at every width.
 
 **Spotlight** is whichever phase `liveBannerState()` says is running, not
 a hand-maintained card. 5-star and 4-star cards are `timeline.html?char=` links. `<a href>`
@@ -13,10 +11,16 @@ is natively draggable — capture the pointer on down and set
 `draggable=false`, or the browser's own drag fires `pointercancel` and
 the spring never starts. Both rarities capture on the link itself. A click after
 ≥8px of movement is ignored so a drag doesn't navigate. Phase length is **21 days** from
-`versionLaunchInstant()` (no historical phase-overrides on this page). Only
+`versionLaunchInstant()` for the live spotlight. Archived phases use
+the shared historical phase overrides. Only
 the *live* version has to be correct; irregular cycles stay on the
 Timeline as written. A future irregular live version is a one-off then,
 same as the 42-day estimate.
+
+The date picker uses `?date=YYYY-MM-DD` to select a historical phase.
+Previous and Next move between phase starts. Back to today restores the
+live spotlight. Timeline and Calendar links carry the exact phase and
+selected date respectively. The next server reset always reflects now.
 
 Release/rerun badges use `countAppearancesThrough()` (scan up to this
 phase) rather than Timeline's full index. Region background comes from
@@ -26,33 +30,16 @@ debut isn't a tracked banner.
 
 ## Spotlight cards
 
-Each 5-star is its own card, with the same spring drag as a 4-star card.
-The row is what makes them the featured pair: two across from 600px up,
-stacked full-width below that, and a lone 5-star capped at 640px and
-centered so a one-character phase stays one card. Names are larger, and
-the border is gold. Element wash and watermark are per card (`--el-glow`,
-`--el-icon`), the same layers as the 4-stars. A debut still sorts first.
+The featured pair stays side by side at every width. A single featured
+banner uses a wider frame. Four-stars keep the smaller card treatment,
+with two per row below 600px and three across above.
 
-**Splash crop:** `object-fit` always clips to its own box. Cover-without-
-crop is an absolutely-positioned `<img>` inside a height-sized
-`aspect-ratio` wrapper, bleeding past the sides. A flex child at
-`height: 100%` is circular against a purely `aspect-ratio` container and
-inflates it. Both rarities use `1 / 1`. The `<img>` is taller than that
-square by the card's vertical padding (`top` shifted up to match), with
-`width: auto`, so the portrait fills the card and the 2:1 ratio stays
-intact. A 5-star card is wider (two across, or one 640px card), so its
-square is still the larger poster. Missing Wish art keeps the empty slot
-with a short note (`aria-labelledby` the name). Don't swap in the face icon.
-
-**4-star cards:** fluid width (`flex: 1 1 45%` below 600px, `flex: 1 1 0`
-above) so "2 on top, 1 on bottom" is plain flexbox. The lone third card
-is `max-width: calc(50% - 6px)` + centered — stretching it made that one
-character look bigger. Label is `position: absolute` on the art, same as
-the 5-star cards: preexisting characters have a one-line label, and a
-negative margin sized for two lines clips the art.
+**Splash crop:** the absolute image scales by card height and can bleed past
+its sides. A flex child at `height: 100%` inside an aspect-ratio wrapper can
+inflate the wrapper. Missing Wish art leaves a short note in the art slot.
 
 **`attachSpringDrag`:** one continuous damped spring, never snaps to the
-cursor. Mouse only (touch would fight page scroll). Both rarities call
+cursor. Mouse only, with reduced motion respected (touch would fight page scroll). Both rarities call
 it with the card as the hit area and a nested drag layer as the target.
 5-star cards pass the slowed pair (`FIVE_SPRING_STIFFNESS` /
 `FIVE_SPRING_DAMPING`, slowdown 2): same damping ratio as the 4-stars,
@@ -83,11 +70,3 @@ versions just omit the clause.
 The progress bar's CSS `animationend` *is* the auto-advance timer. Pause
 is `animation-play-state` via one `setPaused(bool)`. Skip auto-advance
 (and the bar) under `prefers-reduced-motion`.
-
-## Sidebar
-
-Single column below 900px; at ≥900px the spotlight `flex: 1` + 320px sidebar.
-Link cards use a permanently-visible gold chevron (no hover on mobile).
-Three cards at 600–899px would orphan the third — same `max-width:
-calc(50% - 7px)` + center as the 4-star lone card, **reset in the
-sidebar at ≥900px** or the third card stays capped there too.
