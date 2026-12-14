@@ -2,27 +2,26 @@
 
 **Everything dated, everything tracked — because nobody else kept score.**
 
-A fan-made, zero-build companion site for Genshin Impact. The complete
-character banner history from version 1.0 to today, live daily reset
-clocks for all four servers, and a countdown to whatever's coming next —
-the stuff that's usually scattered across a dozen wiki pages and three
-different countdown sites, put in one place instead.
+A fan-made, zero-build almanac for Genshin Impact. Explore character
+banner history from version 1.0 through artwork, a continuous timeline,
+and a calendar. See the next server resets and version update in your
+local time.
 
 🔗 **[Live site](https://genshin-almanac.netlify.app)**
 
 ## What's here
 
-- **Timeline** — every character banner ever run, all the way from 1.0,
-  one continuous scroll. Real verified launch dates, genuine releases vs.
-  reruns, rate-down exceptions, Chronicled Wish re-releases, the filler
-  phase nobody remembers — tracked properly instead of hand-waved.
-- **Calendar** — the same banner history as a year grid: version launches,
-  character debuts, and birthdays.
-- **Server Clocks** — live daily reset countdowns for America, Europe,
-  Asia, and TW/HK/MO, converted to your own time zone, plus an estimate
-  for when the next version drops and a live countdown ring for each.
-- Character search, full per-character appearance history, and a handful
-  of small details most trackers don't bother tracking at all.
+- **Almanac** — see the live banner spotlight, pick a historical date, or
+  step between banners. Open the same phase in Timeline or date in Calendar.
+- **Timeline** — browse character banners by version, including releases,
+  reruns, Chronicled Wishes, and Lightrace Wishes. Search for a character
+  to see their appearances on a shared year scale.
+- **Calendar** — find version launches, character debuts, and birthdays
+  in the year grid or month view. The month view becomes an agenda on
+  phones. Open a date for its banner lineups and birthdays.
+- **Server Clocks** — compare the next 24 hours of resets for America,
+  Europe, Asia, and TW/HK/MO on one timeline. The version countdown shows
+  whether the next date is confirmed, estimated, or overdue.
 
 ## Running it locally
 
@@ -36,14 +35,20 @@ npm run dev
 `fetch()` on `file://` URLs. The deployed site doesn't have this problem
 since it's served over `https://`.
 
-```bash
-npm run fetch-art -- Vesna
-```
+## Working with the data
 
-downloads that character's face, namecard, and (when Fandom has it) splash
-art. `npm run validate` cross-checks the JSON files against each other.
-`npm run when -- 2020-09-28` prints what the live-dot / spotlight / next
-update should show at that instant (06:00 CST if you pass a date only).
+Banner and character data live in [JSON files](data/). The site runs on
+plain HTML, CSS, and JavaScript with no build step.
+
+- `npm test` runs the regression tests for banner history, timing, and data validation.
+- `npm run validate` checks the JSON and its referenced artwork.
+- `npm run when -- 2026-11-04` shows the expected spotlight, live status,
+  and next update. A date-only argument means 06:00 China Standard Time.
+- `npm run fetch-art -- Vesna` fetches the character's face, namecard,
+  and Wish splash when available. See the [data sources](data/SOURCES.md).
+
+For browser checks, add `?fakeDate=2026-11-25T12:00:00` to a local page URL.
+This previews the site at that time while the clocks keep ticking.
 
 ---
 
