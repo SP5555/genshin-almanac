@@ -61,7 +61,7 @@ export function smoothScrollY(top) {
 
 /**
  * @param {Element} el
- * @param {{ block?: "start" | "center", offset?: number }} [opts]
+ * @param {{ block?: "start" | "center", offset?: number, instant?: boolean }} [opts]
  */
 export function smoothScrollToEl(el, opts) {
 	let block = (opts && opts.block) || "start";
@@ -69,5 +69,8 @@ export function smoothScrollToEl(el, opts) {
 	let rect = el.getBoundingClientRect();
 	let top = window.scrollY + rect.top + offset;
 	if (block === "center") top -= (window.innerHeight - rect.height) / 2;
-	smoothScrollY(top);
+	if (opts?.instant) {
+		cancelSmoothScroll();
+		window.scrollTo(0, top);
+	} else smoothScrollY(top);
 }

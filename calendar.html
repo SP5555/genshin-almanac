@@ -8,8 +8,10 @@
   <link rel="stylesheet" type="text/css" href="src/styles/reset.css">
   <link rel="stylesheet" type="text/css" href="src/styles/base.css">
   <link rel="stylesheet" type="text/css" href="src/pages/calendar/calendar.css">
+  <link rel="modulepreload" href="src/pages/calendar/calendar.js" data-page-entry>
 </head>
 <body>
+  <script src="src/shared/page-loader.js"></script>
 
   <header class="site-header not-selectable" data-page="calendar"></header>
 
@@ -102,8 +104,6 @@
       <path d="M12 19V5M5 12l7-7 7 7"/>
     </svg>
   </button>
-
-  <script type="module" src="src/pages/calendar/calendar.js"></script>
 
 </body>
 </html>

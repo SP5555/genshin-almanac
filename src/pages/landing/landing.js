@@ -705,7 +705,7 @@ function initSpotlight(data, characters, overrides, versionMeta, now) {
 	show(validDate ? dateIndex(dateParam) : current, validDate ? dateParam : today, validDate);
 }
 
-async function bootstrapLanding() {
+export async function bootstrap() {
 	showNextReset();
 	setInterval(showNextReset, 1000);
 	let trivia = loadJSON("data/trivia.json").catch(() => []);
@@ -731,5 +731,3 @@ async function bootstrapLanding() {
 		document.getElementById("triviaTicker").closest("section").hidden = true;
 	}
 }
-
-bootstrapLanding();

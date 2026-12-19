@@ -44,6 +44,62 @@
    fade, if that ends up feeling better. */
 @view-transition{navigation: auto;}
 
+/* Shared initial page cover. The emblem is delayed so cached pages can
+   reveal immediately without flashing a spinner. */
+.page-loader{
+	position: fixed; inset: 0; z-index: 150;
+	display: grid; place-items: center;
+	background: radial-gradient(ellipse at 50% 43%, #151b30 0%, #0a0e1b 45%, #07070c 80%);
+	color: #f2cf8b; opacity: 1;
+	transition: opacity 240ms ease;
+	touch-action: none;
+}
+.page-loader-content{
+	display: grid; justify-items: center; gap: 24px;
+	padding: 24px; text-align: center; opacity: 0;
+	transition: opacity 180ms ease;
+}
+.page-loader.is-visible .page-loader-content{opacity: 1;}
+.page-loader-emblem{
+	position: relative; display: grid; place-items: center;
+	width: 96px; height: 96px;
+	border: 1px solid rgba(242,207,139,0.24); border-radius: 50%;
+}
+.page-loader-emblem::before, .page-loader-emblem::after{
+	content: ""; position: absolute; border-radius: 50%;
+	border: 1px solid transparent;
+}
+.page-loader-emblem::before{
+	inset: -8px; border-top-color: #f2cf8b; border-bottom-color: rgba(242,207,139,0.18);
+	animation: almanac-orbit 1.8s linear infinite;
+}
+.page-loader-emblem::after{
+	inset: 10px; border-left-color: rgba(242,207,139,0.48); border-right-color: rgba(242,207,139,0.48);
+	animation: almanac-orbit 2.8s linear infinite reverse;
+}
+.page-loader-emblem span{
+	font: 52px/1 Georgia, serif;
+	text-shadow: 0 0 24px rgba(255,194,71,0.46);
+}
+.page-loader-status{
+	font: 400 16px/1.4 Georgia, serif; letter-spacing: 0.035em;
+	color: #f7edda;
+}
+.page-loader-retry{
+	padding: 8px 15px; border: 1px solid rgba(242,207,139,0.42);
+	border-radius: var(--radius-sm); background: #171b2b; color: #f7edda;
+	cursor: pointer;
+}
+.page-loader-retry:focus-visible{outline: 2px solid #f2cf8b; outline-offset: 3px;}
+.page-loader.is-failed .page-loader-emblem::before,
+.page-loader.is-failed .page-loader-emblem::after{animation: none;}
+.page-loader.is-revealing{opacity: 0; pointer-events: none;}
+@keyframes almanac-orbit{to{transform: rotate(360deg);}}
+@media (prefers-reduced-motion: reduce){
+	.page-loader, .page-loader-content{transition: none;}
+	.page-loader-emblem::before, .page-loader-emblem::after{animation: none;}
+}
+
 
 html{
 	min-width: 320px;

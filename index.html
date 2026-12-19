@@ -8,8 +8,10 @@
   <link rel="stylesheet" type="text/css" href="src/styles/reset.css">
   <link rel="stylesheet" type="text/css" href="src/styles/base.css">
   <link rel="stylesheet" type="text/css" href="src/pages/landing/landing.css">
+  <link rel="modulepreload" href="src/pages/landing/landing.js" data-page-entry>
 </head>
 <body class="landing-page">
+  <script src="src/shared/page-loader.js"></script>
 
   <div class="region-bg is-active" id="landingBg"></div>
 
@@ -81,8 +83,6 @@
       </p>
     </div>
   </footer>
-
-  <script type="module" src="src/pages/landing/landing.js"></script>
 
 </body>
 </html>

@@ -307,7 +307,7 @@ function buildUpdateCard(data) {
 	setInterval(tick, 1000);
 }
 
-async function bootstrapClocks() {
+export async function bootstrap() {
 	showTimezoneNote();
 	buildDailyClocks();
 	try {
@@ -319,5 +319,3 @@ async function bootstrapClocks() {
 			"Couldn't load version data for the update estimate.";
 	}
 }
-
-bootstrapClocks();

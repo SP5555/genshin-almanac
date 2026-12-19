@@ -171,11 +171,11 @@ function resolveCharacter(raw) {
 	return null;
 }
 
-function jumpToVersion(version) {
+function jumpToVersion(version, { instant = false } = {}) {
 	let patch = document.getElementById(`patch-${version}`);
 	let target = patch || document.getElementById(`v-section-${version}`);
 	if (!target) return;
-	smoothScrollToEl(target, { offset: -12 });
+	smoothScrollToEl(target, { offset: -12, instant });
 }
 
 function openCharPanel(character, src = "ui", trigger) {
@@ -208,15 +208,15 @@ function onTimelinePopState() {
 	else closeCharPanel();
 }
 
-function jumpToCard(version, phaseLabel) {
+function jumpToCard(version, phaseLabel, { instant = false } = {}) {
 	let card = document.querySelector(
 		`.phase-card[data-version="${CSS.escape(version)}"][data-phase-label="${CSS.escape(phaseLabel)}"]`
 	);
 	if (!card) {
-		jumpToVersion(version);
+		jumpToVersion(version, { instant });
 		return;
 	}
-	smoothScrollToEl(card, { offset: -20 });
+	smoothScrollToEl(card, { offset: -20, instant });
 	card.classList.add("is-highlighted");
 	setTimeout(() => card.classList.remove("is-highlighted"), 1800);
 	setQueryParam("v", version);
@@ -227,8 +227,8 @@ function applyUrlState() {
 	let params = new URLSearchParams(location.search);
 	let v = params.get("v");
 	let char = resolveCharacter(params.get("char"));
-	if (v && params.has("phase")) jumpToCard(v, params.get("phase"));
-	else if (v) jumpToVersion(v);
+	if (v && params.has("phase")) jumpToCard(v, params.get("phase"), { instant: true });
+	else if (v) jumpToVersion(v, { instant: true });
 	if (char) openCharPanel(char, "load");
 }
 
@@ -550,7 +550,7 @@ function initRegionBackground() {
 	regionLayer().addEventListener("transitionend", onRegionTransitionEnd);
 }
 
-async function bootstrap() {
+export async function bootstrap() {
 	try {
 		let [data, characters, phases, majors] = await Promise.all([
 			loadJSON("data/versions.json"),
@@ -582,5 +582,3 @@ async function bootstrap() {
 		root.textContent = "Banner history couldn’t load. Refresh to try again.";
 	}
 }
-
-bootstrap();

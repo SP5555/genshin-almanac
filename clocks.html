@@ -8,8 +8,10 @@
   <link rel="stylesheet" type="text/css" href="src/styles/reset.css">
   <link rel="stylesheet" type="text/css" href="src/styles/base.css">
   <link rel="stylesheet" type="text/css" href="src/pages/clocks/clocks.css">
+  <link rel="modulepreload" href="src/pages/clocks/clocks.js" data-page-entry>
 </head>
 <body>
+  <script src="src/shared/page-loader.js"></script>
 
   <div class="region-bg is-active" id="clocksBg"></div>
 
@@ -73,8 +75,6 @@
       <path d="M12 19V5M5 12l7-7 7 7"/>
     </svg>
   </button>
-
-  <script type="module" src="src/pages/clocks/clocks.js"></script>
 
 </body>
 </html>

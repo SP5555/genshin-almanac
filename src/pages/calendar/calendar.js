@@ -970,7 +970,7 @@ function toIsoDate(date) {
 // cell into view, and gives it a temporary highlight ring (same language as
 // Timeline's jumpToCard()/.is-highlighted). Not hardcoded to "today" —
 // meant to be reused by any future jump feature (search, etc.).
-function jumpToDate(isoDate) {
+function jumpToDate(isoDate, { instant = false } = {}) {
 	let year = parseInt(isoDate.slice(0, 4), 10);
 	let month = parseInt(isoDate.slice(5, 7), 10) - 1;
 	// In month mode only the currently-viewed month is actually in the DOM
@@ -988,7 +988,7 @@ function jumpToDate(isoDate) {
 	document.querySelector(".calendar-day-cell.is-agenda-target")?.classList.remove("is-agenda-target");
 	cell.classList.add("is-agenda-target");
 	updateDateTabStop(cell);
-	smoothScrollToEl(cell, { block: "center" });
+	smoothScrollToEl(cell, { block: "center", instant });
 	cell.classList.add("is-highlighted");
 	setTimeout(() => cell.classList.remove("is-highlighted"), 1800);
 }
@@ -1000,7 +1000,7 @@ function jumpToToday() {
 	jumpToDate(toIsoDate(previewNow()));
 }
 
-async function bootstrapCalendar() {
+export async function bootstrap() {
 	try {
 		await loadCalendarData();
 	} catch (error) {
@@ -1035,7 +1035,6 @@ function applyCalendarUrl() {
 	syncCalendarUrl();
 	if (parsed.day == null || parsed.month == null) return;
 	let iso = `${parsed.year}-${String(parsed.month + 1).padStart(2, "0")}-${String(parsed.day).padStart(2, "0")}`;
-	jumpToDate(iso);
+	jumpToDate(iso, { instant: true });
 	openDayPanel(iso);
 }
-bootstrapCalendar();
