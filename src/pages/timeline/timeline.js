@@ -4,7 +4,7 @@ import { previewNow, liveBannerState } from "../../shared/dates.js";
 import { buildCharacterDetails } from "../../shared/character-details.js";
 import { loadJSON } from "../../shared/data.js";
 import { createDetailDialog, initPanelGrabberDrag } from "../../shared/panel.js";
-import { initCharSearch } from "../../shared/search.js";
+import { initCharSearch, initSearch, searchStrip } from "../../shared/search.js";
 import { unpackCharacters, titlesFromVersions } from "../../shared/characters.js";
 import { buildBannerHistory } from "../../shared/banner-history.js";
 import { smoothScrollToEl } from "../../shared/scroll.js";
@@ -299,8 +299,7 @@ function markPhaseLive(card) {
 	card.querySelector(".phase-tag").append(" ", status);
 }
 
-function buildPatchRow(entry, livePhase) {
-	let isLive = livePhase !== null;
+function buildPatchRow(entry, releaseContent, isLive = false) {
 	let version = entry.version;
 	let row = document.createElement("div");
 	row.className = "vt-row vt-patch-row container";
@@ -335,30 +334,30 @@ function buildPatchRow(entry, livePhase) {
 
 	if (heading.childNodes.length) content.appendChild(heading);
 
+	content.appendChild(releaseContent);
+	row.appendChild(content);
+	return row;
+}
+
+function buildCharacterPhases(entry, livePhase) {
 	let phasesWrap = document.createElement("div");
 	phasesWrap.className = "vt-phases";
-	let banners = [...bannersByVersion.get(version)].sort((a, b) => a.phaseIndex - b.phaseIndex);
+	let banners = [...bannersByVersion.get(entry.version)].sort((a, b) => a.phaseIndex - b.phaseIndex);
 	for (let banner of banners) {
 		let card = buildNode(banner);
 		if (banner.phaseIndex === livePhase && banner.variant !== "lightrace") markPhaseLive(card);
 		phasesWrap.appendChild(card);
 	}
 
-	content.appendChild(phasesWrap);
-
-	row.appendChild(content);
-	return row;
+	return phasesWrap;
 }
 
-function buildVersionBlock(group, live) {
+function buildVersionBlock(group, buildRow) {
 	let block = document.createElement("div");
 	block.className = "vt-block";
 	block.id = `v-section-${group.major}`;
 	block.appendChild(buildMajorRow(group));
-	for (let v = 0; v < group.versions.length; v++) {
-		let entry = group.versions[v];
-		block.appendChild(buildPatchRow(entry, entry === live.entry && live.isLive ? live.phaseIdx : null));
-	}
+	for (const entry of group.versions) block.appendChild(buildRow(entry));
 	return block;
 }
 
@@ -420,13 +419,19 @@ function init(data) {
 	}
 
 	groups.forEach(group => {
-		let block = buildVersionBlock(group, live);
+		let block = buildVersionBlock(group, entry => {
+			let livePhase = entry === live.entry && live.isLive ? live.phaseIdx : null;
+			return buildPatchRow(entry, buildCharacterPhases(entry, livePhase), livePhase !== null);
+		});
 		root.appendChild(block);
 		majorBlocks.push(block);
 	});
 
-	buildVersionNav(groups);
+	observeVersionNav(groups, majorBlocks);
+}
 
+function observeVersionNav(groups, majorBlocks) {
+	buildVersionNav(groups);
 	let navLinks = document.querySelectorAll("#versionNav a");
 	let navObserver = new IntersectionObserver(entries => {
 		entries.forEach(entry => {
@@ -553,6 +558,10 @@ function initRegionBackground() {
 }
 
 export async function bootstrap() {
+	if (new URLSearchParams(location.search).get("view") === "artifacts") {
+		await bootstrapArtifacts();
+		return;
+	}
 	try {
 		let [data, characters, phases, majors] = await Promise.all([
 			loadJSON("data/versions.json"),
@@ -584,4 +593,73 @@ export async function bootstrap() {
 		root.setAttribute("role", "alert");
 		root.textContent = "Banner history couldn’t load. Refresh to try again.";
 	}
+}
+
+async function bootstrapArtifacts() {
+	const { buildArtifactRelease, buildArtifactDetails } = await import("./artifact-timeline.js");
+	const [versions, artifacts, majors] = await Promise.all([
+		loadJSON("data/versions.json"), loadJSON("data/artifacts.json"), loadJSON("data/majors.json"),
+	]);
+	const data = versions;
+	versionMeta = majors;
+	versionTitles = titlesFromVersions(versions);
+	document.querySelector('[data-timeline-view="characters"]').removeAttribute("aria-current");
+	document.querySelector('[data-timeline-view="artifacts"]').setAttribute("aria-current", "page");
+	document.querySelector(".timeline-subtitle").textContent = "Discover the artifact sets introduced in Teyvat, from the first adventure to the latest update.";
+	document.querySelector("#charSearch").classList.add("artifact-search");
+	const searchInput = document.getElementById("charSearchInput");
+	searchInput.placeholder = "Search sets or pieces…";
+	searchInput.setAttribute("aria-label", "Search artifact sets or pieces");
+	const picker = document.getElementById("timelineVersionPicker");
+	const root = document.getElementById("timelineRoot");
+	const panel = document.getElementById("detailPanel");
+	const close = () => {
+		detailDialog.hide();
+		setQueryParam("artifact", null);
+	};
+	function open(set) {
+		const version = data.find(entry => entry.version === set.version);
+		detailDialog.setView(buildArtifactDetails(set, version), set.name);
+		detailDialog.show();
+		setQueryParam("artifact", set.id);
+	}
+	const setsByName = new Map(artifacts.map(set => [set.name, set]));
+	const pieceNames = Object.fromEntries(artifacts.map(set => [set.name, set.pieces.map(piece => piece.name)]));
+	initSearch(() => [...setsByName.keys()], pieceNames, name => open(setsByName.get(name)), {
+		label: "Matching artifact sets",
+		imageFor(name, query) {
+			const pieces = setsByName.get(name).pieces;
+			const piece = pieces.find(piece => searchStrip(piece.name).includes(query)) || pieces[0];
+			const image = document.createElement("img");
+			image.className = "char-search-avatar artifact-search-icon";
+			image.src = `assets/artifacts/${piece.image}`;
+			image.alt = "";
+			return image;
+		},
+	});
+	for (const button of panel.querySelectorAll(".detail-panel-close")) {
+		button.setAttribute("aria-label", "Close artifact details");
+		button.addEventListener("click", close);
+	}
+	document.getElementById("detailPanelBackdrop").addEventListener("click", close);
+	document.addEventListener("keydown", event => { if (event.key === "Escape") close(); });
+	initPanelGrabberDrag(close);
+	for (const entry of data) {
+		picker.add(new Option(`${entry.label || entry.version} · ${entry.title}`, entry.version));
+	}
+	const groups = groupByMajor(data);
+	const blocks = groups.map(group => buildVersionBlock(group, entry =>
+		buildPatchRow(entry, buildArtifactRelease(artifacts.filter(set => set.version === entry.version), open))));
+	root.append(...blocks);
+	picker.addEventListener("change", () => {
+		if (!picker.value) return;
+		jumpToVersion(picker.value);
+		setQueryParam("v", picker.value);
+	});
+	initRegionBackground();
+	observeVersionNav(groups, blocks);
+	const params = new URLSearchParams(location.search);
+	if (params.has("v")) jumpToVersion(params.get("v"), { instant: true });
+	const selected = artifacts.find(set => String(set.id) === params.get("artifact"));
+	if (selected) open(selected);
 }

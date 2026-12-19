@@ -11,12 +11,14 @@ const checks = [
 	require("./checks/phase-overrides"),
 	require("./checks/character-assets"),
 	require("./checks/majors"),
+	require("./checks/artifacts"),
 ];
 
 let data = readJSON("versions.json");
 let characters = readJSON("characters.json");
 let phaseOverrides = readJSON("phase-overrides.json");
 let majors = readJSON("majors.json");
+let artifacts = readJSON("artifacts.json");
 function reportProblems(problems) {
 	console.error(`Found ${problems.length} issue(s):\n`);
 	problems.forEach(problem => console.error(`  - ${problem}`));
@@ -28,8 +30,8 @@ let versionProblems = checkVersions({ data });
 if (versionProblems.length) reportProblems(versionProblems);
 
 let { canonicalNames, validPhaseKeys } = buildCanonicalData(data);
-let ctx = { data, characters, phaseOverrides, majors, canonicalNames, validPhaseKeys, assetPath, slug };
+let ctx = { data, characters, phaseOverrides, majors, artifacts, canonicalNames, validPhaseKeys, assetPath, slug };
 let problems = checks.flatMap(check => check(ctx));
 if (problems.length) reportProblems(problems);
 
-console.log(`All good — ${canonicalNames.size} characters cross-checked across versions.json, characters.json, phase-overrides.json, and majors.json.`);
+console.log(`All good — ${canonicalNames.size} characters and ${artifacts.length} artifact sets cross-checked against version data and artwork.`);

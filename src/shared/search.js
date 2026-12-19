@@ -84,6 +84,12 @@ export function highlightMatches(name, strippedQuery) {
  *   panel stack).
  */
 export function initCharSearch(getCharacterNames, characterAliases, onSelect) {
+	initSearch(getCharacterNames, characterAliases, onSelect);
+}
+
+export function initSearch(getNames, aliasesByName, onSelect, {
+	label = "Matching characters", imageFor = name => faceImg(name, "char-search-avatar"),
+} = {}) {
 	let input = document.getElementById("charSearchInput");
 	let results = document.getElementById("charSearchResults");
 	input.setAttribute("role", "combobox");
@@ -91,7 +97,7 @@ export function initCharSearch(getCharacterNames, characterAliases, onSelect) {
 	input.setAttribute("aria-controls", results.id);
 	input.setAttribute("aria-expanded", "false");
 	results.setAttribute("role", "listbox");
-	results.setAttribute("aria-label", "Matching characters");
+	results.setAttribute("aria-label", label);
 
 	let currentMatches = [];
 	let activeIndex = -1;
@@ -133,8 +139,8 @@ export function initCharSearch(getCharacterNames, characterAliases, onSelect) {
 		closeResults();
 		if (!strippedQuery) return;
 
-		currentMatches = getCharacterNames()
-			.map(name => ({ name, info: matchInfo(name, strippedQuery, characterAliases) }))
+		currentMatches = getNames()
+			.map(name => ({ name, info: matchInfo(name, strippedQuery, aliasesByName) }))
 			.filter(x => x.info)
 			.sort((a, b) => {
 				if (a.info.tier !== b.info.tier) return a.info.tier - b.info.tier;
@@ -150,7 +156,7 @@ export function initCharSearch(getCharacterNames, characterAliases, onSelect) {
 			item.id = `character-search-match-${i}`;
 			item.setAttribute("role", "option");
 			item.setAttribute("aria-selected", "false");
-			item.appendChild(faceImg(name, "char-search-avatar"));
+			item.appendChild(imageFor(name, strippedQuery));
 
 			let textWrap = document.createElement("div");
 			textWrap.className = "char-search-result-text";
@@ -160,7 +166,7 @@ export function initCharSearch(getCharacterNames, characterAliases, onSelect) {
 			nameWrap.appendChild(highlightMatches(name, strippedQuery));
 			textWrap.appendChild(nameWrap);
 
-			let aliases = (characterAliases[name] || []).filter(a => searchStrip(a).includes(strippedQuery));
+			let aliases = (aliasesByName[name] || []).filter(a => searchStrip(a).includes(strippedQuery));
 			if (aliases.length) {
 				let aliasWrap = document.createElement("span");
 				aliasWrap.className = "char-search-alias";

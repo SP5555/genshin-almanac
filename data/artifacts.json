@@ -1,0 +1,2067 @@
+[
+  {
+    "id": 15014,
+    "name": "Archaic Petra",
+    "version": "1.0",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Flower of Creviced Cliff",
+        "image": "15014-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Feather of Jagged Peaks",
+        "image": "15014-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Sundial of Enduring Jade",
+        "image": "15014-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Goblet of Chiseled Crag",
+        "image": "15014-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Mask of Solitude Basalt",
+        "image": "15014-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 15008,
+    "name": "Bloodstained Chivalry",
+    "version": "1.0",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Bloodstained Flower of Iron",
+        "image": "15008-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Bloodstained Black Plume",
+        "image": "15008-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Bloodstained Final Hour",
+        "image": "15008-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Bloodstained Chevalier's Goblet",
+        "image": "15008-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Bloodstained Iron Mask",
+        "image": "15008-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 15006,
+    "name": "Crimson Witch of Flames",
+    "version": "1.0",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Witch's Flower of Blaze",
+        "image": "15006-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Witch's Ever-Burning Plume",
+        "image": "15006-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Witch's End Time",
+        "image": "15006-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Witch's Heart Flames",
+        "image": "15006-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Witch's Scorching Hat",
+        "image": "15006-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 15001,
+    "name": "Gladiator's Finale",
+    "version": "1.0",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Gladiator's Nostalgia",
+        "image": "15001-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Gladiator's Destiny",
+        "image": "15001-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Gladiator's Longing",
+        "image": "15001-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Gladiator's Intoxication",
+        "image": "15001-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Gladiator's Triumphus",
+        "image": "15001-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 14003,
+    "name": "Lavawalker",
+    "version": "1.0",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Lavawalker's Resolution",
+        "image": "14003-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Lavawalker's Salvation",
+        "image": "14003-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Lavawalker's Torment",
+        "image": "14003-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Lavawalker's Epiphany",
+        "image": "14003-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Lavawalker's Wisdom",
+        "image": "14003-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 14004,
+    "name": "Maiden Beloved",
+    "version": "1.0",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Maiden's Distant Love",
+        "image": "14004-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Maiden's Heart-stricken Infatuation",
+        "image": "14004-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Maiden's Passing Youth",
+        "image": "14004-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Maiden's Fleeting Leisure",
+        "image": "14004-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Maiden's Fading Beauty",
+        "image": "14004-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 15007,
+    "name": "Noblesse Oblige",
+    "version": "1.0",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Royal Flora",
+        "image": "15007-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Royal Plume",
+        "image": "15007-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Royal Pocket Watch",
+        "image": "15007-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Royal Silver Urn",
+        "image": "15007-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Royal Masque",
+        "image": "15007-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 15015,
+    "name": "Retracing Bolide",
+    "version": "1.0",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Summer Night's Bloom",
+        "image": "15015-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Summer Night's Finale",
+        "image": "15015-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Summer Night's Moment",
+        "image": "15015-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Summer Night's Waterballoon",
+        "image": "15015-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Summer Night's Mask",
+        "image": "15015-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 15005,
+    "name": "Thundering Fury",
+    "version": "1.0",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Thunderbird's Mercy",
+        "image": "15005-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Survivor of Catastrophe",
+        "image": "15005-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Hourglass of Thunder",
+        "image": "15005-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Omen of Thunderstorm",
+        "image": "15005-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Thunder Summoner's Crown",
+        "image": "15005-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 14002,
+    "name": "Thundersoother",
+    "version": "1.0",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Thundersoother's Heart",
+        "image": "14002-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Thundersoother's Plume",
+        "image": "14002-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Hour of Soothing Thunder",
+        "image": "14002-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Thundersoother's Goblet",
+        "image": "14002-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Thundersoother's Diadem",
+        "image": "14002-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 15002,
+    "name": "Viridescent Venerer",
+    "version": "1.0",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "In Remembrance of Viridescent Fields",
+        "image": "15002-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Viridescent Arrow Feather",
+        "image": "15002-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Viridescent Venerer's Determination",
+        "image": "15002-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Viridescent Venerer's Vessel",
+        "image": "15002-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Viridescent Venerer's Diadem",
+        "image": "15002-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 15003,
+    "name": "Wanderer's Troupe",
+    "version": "1.0",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Troupe's Dawnlight",
+        "image": "15003-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Bard's Arrow Feather",
+        "image": "15003-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Concert's Final Hour",
+        "image": "15003-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Wanderer's String-Kettle",
+        "image": "15003-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Conductor's Top Hat",
+        "image": "15003-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 10005,
+    "name": "Berserker",
+    "version": "1.0",
+    "rarity": 4,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Berserker's Rose",
+        "image": "10005-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Berserker's Indigo Feather",
+        "image": "10005-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Berserker's Timepiece",
+        "image": "10005-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Berserker's Bone Goblet",
+        "image": "10005-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Berserker's Battle Mask",
+        "image": "10005-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 10002,
+    "name": "Brave Heart",
+    "version": "1.0",
+    "rarity": 4,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Medal of the Brave",
+        "image": "10002-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Prospect of the Brave",
+        "image": "10002-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Fortitude of the Brave",
+        "image": "10002-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Outset of the Brave",
+        "image": "10002-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Crown of the Brave",
+        "image": "10002-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 10003,
+    "name": "Defender's Will",
+    "version": "1.0",
+    "rarity": 4,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Guardian's Flower",
+        "image": "10003-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Guardian's Sigil",
+        "image": "10003-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Guardian's Clock",
+        "image": "10003-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Guardian's Vessel",
+        "image": "10003-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Guardian's Band",
+        "image": "10003-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 10008,
+    "name": "Gambler",
+    "version": "1.0",
+    "rarity": 4,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Gambler's Brooch",
+        "image": "10008-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Gambler's Feather Accessory",
+        "image": "10008-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Gambler's Pocket Watch",
+        "image": "10008-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Gambler's Dice Cup",
+        "image": "10008-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Gambler's Earrings",
+        "image": "10008-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 10007,
+    "name": "Instructor",
+    "version": "1.0",
+    "rarity": 4,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Instructor's Brooch",
+        "image": "10007-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Instructor's Feather Accessory",
+        "image": "10007-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Instructor's Pocket Watch",
+        "image": "10007-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Instructor's Tea Cup",
+        "image": "10007-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Instructor's Cap",
+        "image": "10007-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 10006,
+    "name": "Martial Artist",
+    "version": "1.0",
+    "rarity": 4,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Martial Artist's Red Flower",
+        "image": "10006-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Martial Artist's Feather Accessory",
+        "image": "10006-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Martial Artist's Water Hourglass",
+        "image": "10006-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Martial Artist's Wine Cup",
+        "image": "10006-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Martial Artist's Bandana",
+        "image": "10006-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 15010,
+    "name": "Prayers for Destiny",
+    "version": "1.0",
+    "rarity": 4,
+    "pieces": [
+      {
+        "slot": "circlet",
+        "name": "Tiara of Torrents",
+        "image": "15010-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 15009,
+    "name": "Prayers for Illumination",
+    "version": "1.0",
+    "rarity": 4,
+    "pieces": [
+      {
+        "slot": "circlet",
+        "name": "Tiara of Flame",
+        "image": "15009-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 15011,
+    "name": "Prayers for Wisdom",
+    "version": "1.0",
+    "rarity": 4,
+    "pieces": [
+      {
+        "slot": "circlet",
+        "name": "Tiara of Thunder",
+        "image": "15011-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 15013,
+    "name": "Prayers to Springtime",
+    "version": "1.0",
+    "rarity": 4,
+    "pieces": [
+      {
+        "slot": "circlet",
+        "name": "Tiara of Frost",
+        "image": "15013-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 10001,
+    "name": "Resolution of Sojourner",
+    "version": "1.0",
+    "rarity": 4,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Heart of Comradeship",
+        "image": "10001-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Feather of Homecoming",
+        "image": "10001-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Sundial of the Sojourner",
+        "image": "10001-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Goblet of the Sojourner",
+        "image": "10001-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Crown of Parting",
+        "image": "10001-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 10012,
+    "name": "Scholar",
+    "version": "1.0",
+    "rarity": 4,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Scholar's Bookmark",
+        "image": "10012-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Scholar's Quill Pen",
+        "image": "10012-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Scholar's Clock",
+        "image": "10012-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Scholar's Ink Cup",
+        "image": "10012-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Scholar's Lens",
+        "image": "10012-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 10009,
+    "name": "The Exile",
+    "version": "1.0",
+    "rarity": 4,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Exile's Flower",
+        "image": "10009-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Exile's Feather",
+        "image": "10009-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Exile's Pocket Watch",
+        "image": "10009-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Exile's Goblet",
+        "image": "10009-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Exile's Circlet",
+        "image": "10009-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 10004,
+    "name": "Tiny Miracle",
+    "version": "1.0",
+    "rarity": 4,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Tiny Miracle's Flower",
+        "image": "10004-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Tiny Miracle's Feather",
+        "image": "10004-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Tiny Miracle's Hourglass",
+        "image": "10004-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Tiny Miracle's Goblet",
+        "image": "10004-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Tiny Miracle's Earrings",
+        "image": "10004-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 10010,
+    "name": "Adventurer",
+    "version": "1.0",
+    "rarity": 3,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Adventurer's Flower",
+        "image": "10010-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Adventurer's Tail Feather",
+        "image": "10010-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Adventurer's Pocket Watch",
+        "image": "10010-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Adventurer's Golden Goblet",
+        "image": "10010-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Adventurer's Bandana",
+        "image": "10010-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 10011,
+    "name": "Lucky Dog",
+    "version": "1.0",
+    "rarity": 3,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Lucky Dog's Clover",
+        "image": "10011-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Lucky Dog's Eagle Feather",
+        "image": "10011-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Lucky Dog's Hourglass",
+        "image": "10011-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Lucky Dog's Goblet",
+        "image": "10011-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Lucky Dog's Silver Circlet",
+        "image": "10011-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 10013,
+    "name": "Traveling Doctor",
+    "version": "1.0",
+    "rarity": 3,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Traveling Doctor's Silver Lotus",
+        "image": "10013-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Traveling Doctor's Owl Feather",
+        "image": "10013-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Traveling Doctor's Pocket Watch",
+        "image": "10013-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Traveling Doctor's Medicine Pot",
+        "image": "10013-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Traveling Doctor's Handkerchief",
+        "image": "10013-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 14001,
+    "name": "Blizzard Strayer",
+    "version": "1.2",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Snowswept Memory",
+        "image": "14001-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Icebreaker's Resolve",
+        "image": "14001-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Frozen Homeland's Demise",
+        "image": "14001-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Frost-Weaved Dignity",
+        "image": "14001-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Broken Rime's Echo",
+        "image": "14001-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 15016,
+    "name": "Heart of Depth",
+    "version": "1.2",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Gilded Corsage",
+        "image": "15016-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Gust of Nostalgia",
+        "image": "15016-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Copper Compass",
+        "image": "15016-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Goblet of Thundering Deep",
+        "image": "15016-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Wine-Stained Tricorne",
+        "image": "15016-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 15018,
+    "name": "Pale Flame",
+    "version": "1.5",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Stainless Bloom",
+        "image": "15018-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Wise Doctor's Pinion",
+        "image": "15018-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Moment of Cessation",
+        "image": "15018-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Surpassing Cup",
+        "image": "15018-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Mocking Mask",
+        "image": "15018-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 15017,
+    "name": "Tenacity of the Millelith",
+    "version": "1.5",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Flower of Accolades",
+        "image": "15017-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Ceremonial War-Plume",
+        "image": "15017-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Orichalceous Time-Dial",
+        "image": "15017-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Noble's Pledging Vessel",
+        "image": "15017-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "General's Ancient Helm",
+        "image": "15017-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 15020,
+    "name": "Emblem of Severed Fate",
+    "version": "2.0",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Magnificent Tsuba",
+        "image": "15020-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Sundered Feather",
+        "image": "15020-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Storm Cage",
+        "image": "15020-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Scarlet Vessel",
+        "image": "15020-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Ornate Kabuto",
+        "image": "15020-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 15019,
+    "name": "Shimenawa's Reminiscence",
+    "version": "2.0",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Entangling Bloom",
+        "image": "15019-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Shaft of Remembrance",
+        "image": "15019-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Morning Dew's Moment",
+        "image": "15019-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Hopeful Heart",
+        "image": "15019-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Capricious Visage",
+        "image": "15019-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 15021,
+    "name": "Husk of Opulent Dreams",
+    "version": "2.3",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Bloom Times",
+        "image": "15021-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Plume of Luxury",
+        "image": "15021-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Song of Life",
+        "image": "15021-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Calabash of Awakening",
+        "image": "15021-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Skeletal Hat",
+        "image": "15021-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 15022,
+    "name": "Ocean-Hued Clam",
+    "version": "2.3",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Sea-Dyed Blossom",
+        "image": "15022-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Deep Palace's Plume",
+        "image": "15022-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Cowry of Parting",
+        "image": "15022-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Pearl Cage",
+        "image": "15022-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Crown of Watatsumi",
+        "image": "15022-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 15024,
+    "name": "Echoes of an Offering",
+    "version": "2.6",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Soulscent Bloom",
+        "image": "15024-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Jade Leaf",
+        "image": "15024-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Symbol of Felicitation",
+        "image": "15024-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Chalice of the Font",
+        "image": "15024-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Flowing Rings",
+        "image": "15024-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 15023,
+    "name": "Vermillion Hereafter",
+    "version": "2.6",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Flowering Life",
+        "image": "15023-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Feather of Nascent Light",
+        "image": "15023-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Solar Relic",
+        "image": "15023-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Moment of the Pact",
+        "image": "15023-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Thundering Poise",
+        "image": "15023-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 15025,
+    "name": "Deepwood Memories",
+    "version": "3.0",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Labyrinth Wayfarer",
+        "image": "15025-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Scholar of Vines",
+        "image": "15025-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "A Time of Insight",
+        "image": "15025-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Lamp of the Lost",
+        "image": "15025-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Laurel Coronet",
+        "image": "15025-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 15026,
+    "name": "Gilded Dreams",
+    "version": "3.0",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Dreaming Steelbloom",
+        "image": "15026-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Feather of Judgment",
+        "image": "15026-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "The Sunken Years",
+        "image": "15026-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Honeyed Final Feast",
+        "image": "15026-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Shadow of the Sand King",
+        "image": "15026-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 15027,
+    "name": "Desert Pavilion Chronicle",
+    "version": "3.3",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "The First Days of the City of Kings",
+        "image": "15027-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "End of the Golden Realm",
+        "image": "15027-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Timepiece of the Lost Path",
+        "image": "15027-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Defender of the Enchanting Dream",
+        "image": "15027-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Legacy of the Desert High-Born",
+        "image": "15027-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 15028,
+    "name": "Flower of Paradise Lost",
+    "version": "3.3",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Ay-Khanoum's Myriad",
+        "image": "15028-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Wilting Feast",
+        "image": "15028-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "A Moment Congealed",
+        "image": "15028-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Secret-Keeper's Magic Bottle",
+        "image": "15028-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Amethyst Crown",
+        "image": "15028-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 15029,
+    "name": "Nymph's Dream",
+    "version": "3.6",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Odyssean Flower",
+        "image": "15029-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Wicked Mage's Plumule",
+        "image": "15029-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Nymph's Constancy",
+        "image": "15029-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Heroes' Tea Party",
+        "image": "15029-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Fell Dragon's Monocle",
+        "image": "15029-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 15030,
+    "name": "Vourukasha's Glow",
+    "version": "3.6",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Stamen of Khvarena's Origin",
+        "image": "15030-flower.png"
+      },
+      {
+        "slot": "plume",
+        "name": "Vibrant Pinion",
+        "image": "15030-plume.png"
+      },
+      {
+        "slot": "sands",
+        "name": "Ancient Abscission",
+        "image": "15030-sands.png"
+      },
+      {
+        "slot": "goblet",
+        "name": "Feast of Boundless Joy",
+        "image": "15030-goblet.png"
+      },
+      {
+        "slot": "circlet",
+        "name": "Heart of Khvarena's Brilliance",
+        "image": "15030-circlet.png"
+      }
+    ]
+  },
+  {
+    "id": 15032,
+    "name": "Golden Troupe",
+    "version": "4.0",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Golden Song's Variation",
+        "image": "15032-flower.webp"
+      },
+      {
+        "slot": "plume",
+        "name": "Golden Bird's Shedding",
+        "image": "15032-plume.webp"
+      },
+      {
+        "slot": "sands",
+        "name": "Golden Era's Prelude",
+        "image": "15032-sands.webp"
+      },
+      {
+        "slot": "goblet",
+        "name": "Golden Night's Bustle",
+        "image": "15032-goblet.webp"
+      },
+      {
+        "slot": "circlet",
+        "name": "Golden Troupe's Reward",
+        "image": "15032-circlet.webp"
+      }
+    ]
+  },
+  {
+    "id": 15031,
+    "name": "Marechaussee Hunter",
+    "version": "4.0",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Hunter's Brooch",
+        "image": "15031-flower.webp"
+      },
+      {
+        "slot": "plume",
+        "name": "Masterpiece's Overture",
+        "image": "15031-plume.webp"
+      },
+      {
+        "slot": "sands",
+        "name": "Moment of Judgment",
+        "image": "15031-sands.webp"
+      },
+      {
+        "slot": "goblet",
+        "name": "Forgotten Vessel",
+        "image": "15031-goblet.webp"
+      },
+      {
+        "slot": "circlet",
+        "name": "Veteran's Visage",
+        "image": "15031-circlet.webp"
+      }
+    ]
+  },
+  {
+    "id": 15034,
+    "name": "Nighttime Whispers in the Echoing Woods",
+    "version": "4.3",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Selfless Floral Accessory",
+        "image": "15034-flower.webp"
+      },
+      {
+        "slot": "plume",
+        "name": "Honest Quill",
+        "image": "15034-plume.webp"
+      },
+      {
+        "slot": "sands",
+        "name": "Faithful Hourglass",
+        "image": "15034-sands.webp"
+      },
+      {
+        "slot": "goblet",
+        "name": "Magnanimous Ink Bottle",
+        "image": "15034-goblet.webp"
+      },
+      {
+        "slot": "circlet",
+        "name": "Compassionate Ladies' Hat",
+        "image": "15034-circlet.webp"
+      }
+    ]
+  },
+  {
+    "id": 15033,
+    "name": "Song of Days Past",
+    "version": "4.3",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Forgotten Oath of Days Past",
+        "image": "15033-flower.webp"
+      },
+      {
+        "slot": "plume",
+        "name": "Recollection of Days Past",
+        "image": "15033-plume.webp"
+      },
+      {
+        "slot": "sands",
+        "name": "Echoing Sound From Days Past",
+        "image": "15033-sands.webp"
+      },
+      {
+        "slot": "goblet",
+        "name": "Promised Dream of Days Past",
+        "image": "15033-goblet.webp"
+      },
+      {
+        "slot": "circlet",
+        "name": "Poetry of Days Past",
+        "image": "15033-circlet.webp"
+      }
+    ]
+  },
+  {
+    "id": 15035,
+    "name": "Fragment of Harmonic Whimsy",
+    "version": "4.6",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Harmonious Symphony Prelude",
+        "image": "15035-flower.webp"
+      },
+      {
+        "slot": "plume",
+        "name": "Ancient Sea's Nocturnal Musing",
+        "image": "15035-plume.webp"
+      },
+      {
+        "slot": "sands",
+        "name": "The Grand Jape of the Turning of Fate",
+        "image": "15035-sands.webp"
+      },
+      {
+        "slot": "goblet",
+        "name": "Ichor Shower Rhapsody",
+        "image": "15035-goblet.webp"
+      },
+      {
+        "slot": "circlet",
+        "name": "Whimsical Dance of the Withered",
+        "image": "15035-circlet.webp"
+      }
+    ]
+  },
+  {
+    "id": 15036,
+    "name": "Unfinished Reverie",
+    "version": "4.6",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Dark Fruit of Bright Flowers",
+        "image": "15036-flower.webp"
+      },
+      {
+        "slot": "plume",
+        "name": "Faded Emerald Tail",
+        "image": "15036-plume.webp"
+      },
+      {
+        "slot": "sands",
+        "name": "Moment of Attainment",
+        "image": "15036-sands.webp"
+      },
+      {
+        "slot": "goblet",
+        "name": "The Wine-Flask Over Which the Plan Was Hatched",
+        "image": "15036-goblet.webp"
+      },
+      {
+        "slot": "circlet",
+        "name": "Crownless Crown",
+        "image": "15036-circlet.webp"
+      }
+    ]
+  },
+  {
+    "id": 15038,
+    "name": "Obsidian Codex",
+    "version": "5.0",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Reckoning of the Xenogenic",
+        "image": "15038-flower.webp"
+      },
+      {
+        "slot": "plume",
+        "name": "Root of the Spirit-Marrow",
+        "image": "15038-plume.webp"
+      },
+      {
+        "slot": "sands",
+        "name": "Myths of the Night Realm",
+        "image": "15038-sands.webp"
+      },
+      {
+        "slot": "goblet",
+        "name": "Pre-Banquet of the Contenders",
+        "image": "15038-goblet.webp"
+      },
+      {
+        "slot": "circlet",
+        "name": "Crown of the Saints",
+        "image": "15038-circlet.webp"
+      }
+    ]
+  },
+  {
+    "id": 15037,
+    "name": "Scroll of the Hero of Cinder City",
+    "version": "5.0",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Beast Tamer's Talisman",
+        "image": "15037-flower.webp"
+      },
+      {
+        "slot": "plume",
+        "name": "Mountain Ranger's Marker",
+        "image": "15037-plume.webp"
+      },
+      {
+        "slot": "sands",
+        "name": "Mystic's Gold Dial",
+        "image": "15037-sands.webp"
+      },
+      {
+        "slot": "goblet",
+        "name": "Wandering Scholar's Claw Cup",
+        "image": "15037-goblet.webp"
+      },
+      {
+        "slot": "circlet",
+        "name": "Demon-Warrior's Feather Mask",
+        "image": "15037-circlet.webp"
+      }
+    ]
+  },
+  {
+    "id": 15040,
+    "name": "Finale of the Deep Galleries",
+    "version": "5.5",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Deep Gallery's Echoing Song",
+        "image": "15040-flower.webp"
+      },
+      {
+        "slot": "plume",
+        "name": "Deep Gallery's Distant Pact",
+        "image": "15040-plume.webp"
+      },
+      {
+        "slot": "sands",
+        "name": "Deep Gallery's Moment of Oblivion",
+        "image": "15040-sands.webp"
+      },
+      {
+        "slot": "goblet",
+        "name": "Deep Gallery's Bestowed Banquet",
+        "image": "15040-goblet.webp"
+      },
+      {
+        "slot": "circlet",
+        "name": "Deep Gallery's Lost Crown",
+        "image": "15040-circlet.webp"
+      }
+    ]
+  },
+  {
+    "id": 15039,
+    "name": "Long Night's Oath",
+    "version": "5.5",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Lightkeeper's Pledge",
+        "image": "15039-flower.webp"
+      },
+      {
+        "slot": "plume",
+        "name": "Nightingale's Tail Feather",
+        "image": "15039-plume.webp"
+      },
+      {
+        "slot": "sands",
+        "name": "Undying One's Mourning Bell",
+        "image": "15039-sands.webp"
+      },
+      {
+        "slot": "goblet",
+        "name": "A Horn Unwinded",
+        "image": "15039-goblet.webp"
+      },
+      {
+        "slot": "circlet",
+        "name": "Dyed Tassel",
+        "image": "15039-circlet.webp"
+      }
+    ]
+  },
+  {
+    "id": 15041,
+    "name": "Night of the Sky's Unveiling",
+    "version": "6.0",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Bloom of the Mind's Desire",
+        "image": "15041-flower.webp"
+      },
+      {
+        "slot": "plume",
+        "name": "Feather of Indelible Sin",
+        "image": "15041-plume.webp"
+      },
+      {
+        "slot": "sands",
+        "name": "Revelation's Toll",
+        "image": "15041-sands.webp"
+      },
+      {
+        "slot": "goblet",
+        "name": "Vessel of Plenty",
+        "image": "15041-goblet.webp"
+      },
+      {
+        "slot": "circlet",
+        "name": "Crown of the Befallen",
+        "image": "15041-circlet.webp"
+      }
+    ]
+  },
+  {
+    "id": 15042,
+    "name": "Silken Moon's Serenade",
+    "version": "6.0",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Crystal Tear of the Wanderer",
+        "image": "15042-flower.webp"
+      },
+      {
+        "slot": "plume",
+        "name": "Pristine Plume of the Blessed",
+        "image": "15042-plume.webp"
+      },
+      {
+        "slot": "sands",
+        "name": "Frost Devotee's Delirium",
+        "image": "15042-sands.webp"
+      },
+      {
+        "slot": "goblet",
+        "name": "Joyous Glory of the Pure",
+        "image": "15042-goblet.webp"
+      },
+      {
+        "slot": "circlet",
+        "name": "Holy Crown of the Believer",
+        "image": "15042-circlet.webp"
+      }
+    ]
+  },
+  {
+    "id": 15044,
+    "name": "A Day Carved From Rising Winds",
+    "version": "6.3",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Windborne Flower's Spruchdichtung",
+        "image": "15044-flower.webp"
+      },
+      {
+        "slot": "plume",
+        "name": "Dawn's Brilliant Oath",
+        "image": "15044-plume.webp"
+      },
+      {
+        "slot": "sands",
+        "name": "A Note in Spring's Leich",
+        "image": "15044-sands.webp"
+      },
+      {
+        "slot": "goblet",
+        "name": "Heldenepos's Unspoken Tale",
+        "image": "15044-goblet.webp"
+      },
+      {
+        "slot": "circlet",
+        "name": "Minnesang of Love and Lament",
+        "image": "15044-circlet.webp"
+      }
+    ]
+  },
+  {
+    "id": 15043,
+    "name": "Aubade of Morningstar and Moon",
+    "version": "6.3",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Moonlit Offering's Opulent Dream",
+        "image": "15043-flower.webp"
+      },
+      {
+        "slot": "plume",
+        "name": "Moonlit Offering's Parting Light",
+        "image": "15043-plume.webp"
+      },
+      {
+        "slot": "sands",
+        "name": "Moonlit Offering's Final Hour",
+        "image": "15043-sands.webp"
+      },
+      {
+        "slot": "goblet",
+        "name": "Moonlit Offering's Libation",
+        "image": "15043-goblet.webp"
+      },
+      {
+        "slot": "circlet",
+        "name": "Moonlit Offering's Silver Crown",
+        "image": "15043-circlet.webp"
+      }
+    ]
+  },
+  {
+    "id": 15045,
+    "name": "Celestial Gift",
+    "version": "6.6",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Heavensent Fragrance",
+        "image": "15045-flower.webp"
+      },
+      {
+        "slot": "plume",
+        "name": "Heavensent Demise",
+        "image": "15045-plume.webp"
+      },
+      {
+        "slot": "sands",
+        "name": "Heavensent Decree",
+        "image": "15045-sands.webp"
+      },
+      {
+        "slot": "goblet",
+        "name": "Heavensent Reward",
+        "image": "15045-goblet.webp"
+      },
+      {
+        "slot": "circlet",
+        "name": "Heavensent Crown",
+        "image": "15045-circlet.webp"
+      }
+    ]
+  },
+  {
+    "id": 15046,
+    "name": "Disenchantment in Deep Shadow",
+    "version": "6.6",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Iridescence That Ceased Amidst Glory",
+        "image": "15046-flower.webp"
+      },
+      {
+        "slot": "plume",
+        "name": "Sharpness That Ceased Upon Wondrous Creation",
+        "image": "15046-plume.webp"
+      },
+      {
+        "slot": "sands",
+        "name": "Moment That Ceased Upon Waking From Grand Dreams",
+        "image": "15046-sands.webp"
+      },
+      {
+        "slot": "goblet",
+        "name": "Ovations That Ceased Upon Festivity",
+        "image": "15046-goblet.webp"
+      },
+      {
+        "slot": "circlet",
+        "name": "Pendulum That Ceased Amidst a Great Fall",
+        "image": "15046-circlet.webp"
+      }
+    ]
+  },
+  {
+    "id": 15048,
+    "name": "Heart of the Furnace",
+    "version": "7.0",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Foundryman's Conjecture",
+        "image": "15048-flower.webp"
+      },
+      {
+        "slot": "plume",
+        "name": "Foundryman's Observation",
+        "image": "15048-plume.webp"
+      },
+      {
+        "slot": "sands",
+        "name": "Foundryman's Calculus",
+        "image": "15048-sands.webp"
+      },
+      {
+        "slot": "goblet",
+        "name": "Foundryman's Magnanimity",
+        "image": "15048-goblet.webp"
+      },
+      {
+        "slot": "circlet",
+        "name": "Foundryman's Legacy",
+        "image": "15048-circlet.webp"
+      }
+    ]
+  },
+  {
+    "id": 15047,
+    "name": "Scarlet Proof",
+    "version": "7.0",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Honor to Your Devotion",
+        "image": "15047-flower.webp"
+      },
+      {
+        "slot": "plume",
+        "name": "Glory to Your Legacy",
+        "image": "15047-plume.webp"
+      },
+      {
+        "slot": "sands",
+        "name": "Time Gifted Unto You",
+        "image": "15047-sands.webp"
+      },
+      {
+        "slot": "goblet",
+        "name": "Chalice of Your Blood and Sorrow",
+        "image": "15047-goblet.webp"
+      },
+      {
+        "slot": "circlet",
+        "name": "Testament to Your Faith",
+        "image": "15047-circlet.webp"
+      }
+    ]
+  },
+  {
+    "id": 15050,
+    "name": "Empyrean Sojourn",
+    "version": "7.3",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Blossom of the Ephemeral Dawn",
+        "image": "15050-flower.webp"
+      },
+      {
+        "slot": "plume",
+        "name": "Plume of the Crystal Rill",
+        "image": "15050-plume.webp"
+      },
+      {
+        "slot": "sands",
+        "name": "Sundial of the Lingering Hours",
+        "image": "15050-sands.webp"
+      },
+      {
+        "slot": "goblet",
+        "name": "Goblet of Vernal Splendor",
+        "image": "15050-goblet.webp"
+      },
+      {
+        "slot": "circlet",
+        "name": "Circlet of the Sunlit Firmament",
+        "image": "15050-circlet.webp"
+      }
+    ]
+  },
+  {
+    "id": 15049,
+    "name": "Epochal Advent",
+    "version": "7.3",
+    "rarity": 5,
+    "pieces": [
+      {
+        "slot": "flower",
+        "name": "Blossom of Grace",
+        "image": "15049-flower.webp"
+      },
+      {
+        "slot": "plume",
+        "name": "Pinion of Ordained Duty",
+        "image": "15049-plume.webp"
+      },
+      {
+        "slot": "sands",
+        "name": "Sundial of the Everfaithful",
+        "image": "15049-sands.webp"
+      },
+      {
+        "slot": "goblet",
+        "name": "Chalice of Steadfastness",
+        "image": "15049-goblet.webp"
+      },
+      {
+        "slot": "circlet",
+        "name": "Crown of Righteousness",
+        "image": "15049-circlet.webp"
+      }
+    ]
+  }
+]

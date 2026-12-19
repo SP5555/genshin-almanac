@@ -8,6 +8,7 @@
   <link rel="stylesheet" type="text/css" href="src/styles/reset.css">
   <link rel="stylesheet" type="text/css" href="src/styles/base.css">
   <link rel="stylesheet" type="text/css" href="src/pages/timeline/timeline.css">
+  <link rel="stylesheet" href="src/pages/timeline/artifacts.css">
   <link rel="modulepreload" href="src/pages/timeline/timeline.js" data-page-entry>
 </head>
 <body class="timeline-page">
@@ -20,6 +21,10 @@
 
   <section class="container timeline-intro">
     <h1 class="timeline-title">Timeline</h1>
+    <nav class="timeline-views" aria-label="Timeline collections">
+      <a href="timeline.html" data-timeline-view="characters" aria-current="page">Characters</a>
+      <a href="timeline.html?view=artifacts" data-timeline-view="artifacts">Artifacts</a>
+    </nav>
     <p class="timeline-subtitle">Follow Teyvat’s character banners from the first wish through every debut and return.</p>
     <a class="timeline-live-link" id="timelineLiveLink" hidden></a>
     <div class="timeline-tools">
