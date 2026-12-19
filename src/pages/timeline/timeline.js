@@ -13,6 +13,7 @@ const detailDialog = createDetailDialog(document.getElementById("detailPanel"), 
 
 var characterIndex = {};
 var characterNotes = {};
+let characterElements = {};
 let bannersByVersion;
 let appearanceDateRange;
 var versionMeta = {};
@@ -183,6 +184,7 @@ function openCharPanel(character, src = "ui", trigger) {
 	if (!history?.length) return;
 	let view = buildCharacterDetails({
 		name: character, history, rarity: history[0].rarity, notes: characterNotes[character] || {},
+		element: characterElements[character],
 		dateRange: appearanceDateRange, onJump: entry => jumpToCard(entry.version, entry.phaseLabel), actionLabel: "Jump to banner",
 	});
 	detailDialog.setView(view, character);
@@ -561,6 +563,7 @@ export async function bootstrap() {
 		if (!data.length) throw new Error("No banner history");
 		let unpacked = unpackCharacters(characters);
 		characterNotes = unpacked.notes;
+		characterElements = unpacked.elements;
 		let history = buildBannerHistory(data, characterNotes, phases);
 		characterIndex = history.appearances;
 		bannersByVersion = history.byVersion;

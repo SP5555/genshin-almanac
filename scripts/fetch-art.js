@@ -24,16 +24,18 @@ function strip(s) {
 function parseArgs(argv) {
 	let force = false;
 	let dryRun = false;
+	let splashOnly = false;
 	let names = [];
 	for (let a of argv) {
 		if (a === "--force") force = true;
 		else if (a === "--dry-run") dryRun = true;
+		else if (a === "--splash-only") splashOnly = true;
 		else if (a.startsWith("-")) {
 			console.error(`Unknown flag: ${a}`);
 			process.exit(2);
 		} else names.push(a);
 	}
-	return { force, dryRun, names };
+	return { force, dryRun, splashOnly, names };
 }
 
 async function fetchJSON(url) {
@@ -262,7 +264,7 @@ async function fetchOne(displayName, stores, opts) {
 async function main() {
 	let opts = parseArgs(process.argv.slice(2));
 	if (opts.names.length === 0) {
-		console.error("Usage: npm run fetch-art -- <Name> [Name...] [--force] [--dry-run]");
+		console.error("Usage: npm run fetch-art -- <Name> [Name...] [--force] [--dry-run] [--splash-only]");
 		console.error("  Names are display names or aliases (Shogun, \"Raiden Shogun\").");
 		process.exit(2);
 	}
@@ -271,19 +273,32 @@ async function main() {
 	let { aliases, elements, birthdays } = unpackCharacters(readJSON("characters.json"));
 	let { canonicalNames } = buildCanonicalData(data);
 
-	console.log("Loading enka store…");
-	let [chars, loc, namecards] = await Promise.all([
-		fetchJSON(ENKA_CHARS),
-		fetchJSON(ENKA_LOC),
-		fetchJSON(ENKA_NAMECARDS)
-	]);
-	let locEn = loc.en || {};
-	let stores = { chars, locEn, namecards, aliases };
+	let stores;
+	if (!opts.splashOnly) {
+		console.log("Loading enka store…");
+		let [chars, loc, namecards] = await Promise.all([
+			fetchJSON(ENKA_CHARS),
+			fetchJSON(ENKA_LOC),
+			fetchJSON(ENKA_NAMECARDS)
+		]);
+		stores = { chars, locEn: loc.en || {}, namecards, aliases };
+	}
 
 	let failed = [];
 	for (let raw of opts.names) {
 		let displayName = resolveRequestedName(raw, canonicalNames, aliases);
 		if (displayName !== raw) console.log(`\n${raw} → ${displayName}`);
+		if (opts.splashOnly) {
+			console.log(`\n${displayName}`);
+			try {
+				let result = await fetchSplash(displayName, assetPath("splash", `${slug(displayName)}.webp`), opts, aliases);
+				if (result === "missing") failed.push(displayName);
+			} catch (error) {
+				console.error(`  error splash: ${error.message}`);
+				failed.push(displayName);
+			}
+			continue;
+		}
 		let ok = await fetchOne(displayName, stores, opts);
 		if (!ok) failed.push(displayName);
 		else {

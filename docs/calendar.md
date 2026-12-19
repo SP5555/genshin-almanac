@@ -27,10 +27,10 @@ read and rewrite. Character drill-in uses the shared character renderer.
 **Back to day** restores the day’s scroll position. A swipe dismisses the
 entire panel. Day links bridge back to the banner or the dated almanac.
 
-The day view scrolls as one page, including its date masthead. Debut art
-lives inside the corresponding lineup so that each character appears
-once per banner. Special Wishes get their own lineup and Timeline link,
-even when they share a start date with a regular phase.
+The day view scrolls as one page, including its date masthead. Regular
+wishes group namecard cards by rarity, with release styling for debuts.
+Special Wishes keep compact portraits and their own Timeline links, even
+when they share a start date with a regular phase.
 
 ## Month view
 

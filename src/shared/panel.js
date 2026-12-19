@@ -3,13 +3,12 @@
 
 /**
  * Generic "swap this container's content with a smooth fade + resize."
- * Locks the container's current height as a px value, fades fadeEls out,
- * calls renderFn once invisible, measures the new natural height, then
+ * Locks the container's current dimensions as px values, fades fadeEls out,
+ * calls renderFn once invisible, measures the new natural size, then
  * animates to it while fading back in — CSS can't transition to/from
- * `auto`, so height has to be measured/set explicitly on both ends.
+ * `auto`, so the dimensions have to be measured/set explicitly on both ends.
  * @param {HTMLElement} container - resizes to match the new content. Its own
- *   CSS must already include `height` in its `transition` list (each
- *   component owns that list, usually combined with other transitions).
+ *   CSS must include the dimensions it should animate in its transition list.
  * @param {HTMLElement[]} fadeEls - elements toggled `.is-fading` during the
  *   swap (component CSS defines what that means, e.g.
  *   `.trivia-text.is-fading{opacity:0}`). Often just [container]; sometimes
@@ -17,35 +16,55 @@
  *   resizes).
  * @param {() => void} renderFn - mutates the DOM to the new state, called
  *   once invisible.
- * @returns {(() => void) | undefined} Cancels a pending swap and releases the height lock.
- * @param {number} [fadeMs] - wait before swapping (default 200, matching
- *   every current caller's own CSS transition duration).
+ * @param {{fadeMs?: number, resizeWidth?: boolean}} [options]
+ * @returns {(() => void) | undefined} Cancels a pending swap.
  *
  * Respects prefers-reduced-motion — renders instantly, no animation.
  */
-export function swapWithFade(container, fadeEls, renderFn, fadeMs = 200) {
+export function swapWithFade(container, fadeEls, renderFn, { fadeMs = 200, resizeWidth = false } = {}) {
+	const dimensions = resizeWidth ? ["width", "height"] : ["height"];
+	function measure() {
+		const style = getComputedStyle(container);
+		return dimensions.map(property => style[property]);
+	}
+	function setSize(values) {
+		dimensions.forEach((property, index) => {
+			container.style[property] = values?.[index] || "";
+		});
+	}
 	if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+		setSize();
 		renderFn();
 		return;
 	}
-	let startHeight = container.getBoundingClientRect().height;
-	container.style.height = startHeight + "px";
+	const startSize = measure();
+	setSize(startSize);
 	fadeEls.forEach(el => el.classList.add("is-fading"));
+	let canceled = false;
 	let timeout = setTimeout(() => {
 		renderFn();
-		container.style.height = "auto";
-		let endHeight = container.getBoundingClientRect().height;
-		container.style.height = startHeight + "px";
+		// Measure both dimensions together, so height reflects the new width.
+		let transition = container.style.transition;
+		container.style.transition = "none";
+		setSize();
+		const endSize = measure();
+		setSize(startSize);
 		container.offsetHeight; // force reflow so the revert above commits before animating
-		container.style.height = endHeight + "px";
+		container.style.transition = transition;
+		setSize(endSize);
 		fadeEls.forEach(el => el.classList.remove("is-fading"));
 		timeout = null;
+		const resizes = container.getAnimations().filter(animation => dimensions.includes(animation.transitionProperty));
+		Promise.allSettled(resizes.map(animation => animation.finished)).then(() => {
+			if (!canceled) setSize();
+		});
 	}, fadeMs);
 	return () => {
+		canceled = true;
 		if (timeout === null) return;
 		clearTimeout(timeout);
 		timeout = null;
-		container.style.height = "";
+		setSize();
 		fadeEls.forEach(el => el.classList.remove("is-fading"));
 	};
 }

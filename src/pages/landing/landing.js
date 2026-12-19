@@ -1,5 +1,5 @@
 import "../../shared/chrome.js";
-import { formatDate, joinNames, slug } from "../../shared/dom.js";
+import { formatDate, joinNames, splashPath } from "../../shared/dom.js";
 import { countAppearancesThrough, previewNow, liveBannerState, versionLaunchInstant } from "../../shared/dates.js";
 import { unpackCharacters } from "../../shared/characters.js";
 import { listedNames } from "../../shared/roster.js";
@@ -18,10 +18,6 @@ const ELEMENT_COLORS = {
 	Hydro:   { glow: "rgba(0,192,255,0.45)" },
 	Pyro:    { glow: "rgba(255,102,64,0.45)" },
 };
-function splashPath(character) {
-	return `assets/splash/${slug(character)}.webp`;
-}
-
 function timelineCharHref(name) {
 	return `timeline.html?char=${encodeURIComponent(name)}`;
 }

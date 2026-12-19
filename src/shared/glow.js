@@ -7,7 +7,7 @@
 // dependency real: importing glow.js is what pulls in glow-config.js,
 // not a page's own <script> tag order.
 import "./glow-config.js";
-import { faceImg, rarityBadge, namecardPath } from "./dom.js";
+import { faceImg, rarityBadge, namecardPath, splashPath } from "./dom.js";
 
 /**
  * The detail panel's character-view header — namecard title card (art +
@@ -23,19 +23,35 @@ import { faceImg, rarityBadge, namecardPath } from "./dom.js";
  * @param {string} name
  * @param {"4"|"5"} rarity
  * @param {{rateDown?: boolean}} notes
+ * @param {string} [element]
  */
-export function buildCharacterHeader(header, name, rarity, notes) {
+export function buildCharacterHeader(header, name, rarity, notes, element) {
 	header.classList.add("is-character");
 	header.style.backgroundImage = "";
 
 	let art = document.createElement("div");
 	art.className = "detail-panel-header-art";
+	art.dataset.pageArt = "";
 	art.style.backgroundImage = `url(${namecardPath(name)})`;
 	header.appendChild(art);
 
 	let scrim = document.createElement("div");
 	scrim.className = "detail-panel-header-scrim";
 	header.appendChild(scrim);
+
+	// CSS only paints these backgrounds on desktop. Missing wish art leaves
+	// the character's namecard and elemental emblem visible behind the identity.
+	let hero = document.createElement("div");
+	hero.className = "character-hero-art";
+	hero.dataset.pageArt = "";
+	hero.setAttribute("aria-hidden", "true");
+	let splash = new URL(splashPath(name), document.baseURI);
+	hero.style.setProperty("--character-splash", `url("${splash}")`);
+	if (element) {
+		let icon = new URL(`assets/elements/${element.toLowerCase()}.svg`, document.baseURI);
+		hero.style.setProperty("--character-element", `url("${icon}")`);
+	}
+	header.appendChild(hero);
 
 	let avatarWrap = document.createElement("div");
 	avatarWrap.className = "avatar-wrap avatar-wrap-lg is-release" + (rarity === "4" ? " is-four" : "");
@@ -57,6 +73,12 @@ export function buildCharacterHeader(header, name, rarity, notes) {
 	rarityTag.className = badge.className;
 	rarityTag.textContent = badge.text;
 	tagsWrap.appendChild(rarityTag);
+	if (element) {
+		let elementLabel = document.createElement("span");
+		elementLabel.className = "character-element-label";
+		elementLabel.textContent = element;
+		tagsWrap.appendChild(elementLabel);
+	}
 	if (notes.rateDown) {
 		let poolTag = document.createElement("span");
 		poolTag.className = "rate-down-tag";

@@ -16,6 +16,11 @@ export function namecardPath(character) {
 	return `assets/namecards/${slug(character)}.jpg`;
 }
 
+/** @param {string} character @returns {string} */
+export function splashPath(character) {
+	return `assets/splash/${slug(character)}.webp`;
+}
+
 /**
  * @param {string} character
  * @param {string} className

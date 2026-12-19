@@ -67,7 +67,9 @@ the above.
 
 Don't re-derive codenames by guessing for future characters/regions — they
 often don't match the display name. `npm run fetch-art -- <Name>` is the
-repeatable path (enka faces/namecards, Fandom Wish.png). Face lookup prefers
+repeatable path (enka faces/namecards, Fandom Wish.png). For existing
+characters, `npm run fetch-art -- --splash-only <Name> [Name...]` fills wish
+art without re-fetching faces or namecards. Face lookup prefers
 `characters.json`/`loc.json` `SideIconName`. Those two files can lag
 `namecards.json` (new characters often land on the CDN and in the namecard
 store first); then the script uses a published namecard Icon stem only if

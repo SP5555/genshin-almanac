@@ -902,3 +902,105 @@ html.panel-open, body.panel-open{overflow: hidden; overscroll-behavior: none;}
 	bottom: 50%; width: 1px; height: calc(var(--lane) * var(--marker-size));
 	background: var(--line); pointer-events: none;
 }
+
+/* The same character view is a compact, scrolling sheet on mobile and a
+   two-column profile on desktop. Only the history column scrolls there. */
+.character-hero-art, .character-element-label{display: none;}
+
+@media (min-width: 900px) and (prefers-reduced-motion: no-preference){
+	.detail-panel{
+		transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, height 0.3s ease, width 0.3s ease;
+	}
+}
+
+@media (min-width: 900px){
+	.detail-panel:has(.is-character-view){
+		width: min(1200px, 94vw); height: min(660px, 82vh); overflow: hidden;
+	}
+	.detail-panel:has(.is-character-view):not(:has(.char-appear-row:nth-child(3))){
+		height: min(585px, 82vh);
+	}
+	.detail-panel:has([data-panel-cover]) .detail-panel-topbar{
+		position: absolute; inset: 0 0 auto; z-index: 3;
+		padding: 14px; pointer-events: none;
+	}
+	.detail-panel:has([data-panel-cover]) .detail-panel-topbar button{
+		pointer-events: auto; background-color: rgba(13,17,29,0.82);
+		border: 1px solid var(--glass-border);
+	}
+	.detail-panel:has([data-panel-cover]) .detail-panel-topbar button:hover{
+		background-color: #273047;
+	}
+	.detail-cover-view.is-character-view{
+		display: grid; grid-template-columns: minmax(0, 1.07fr) minmax(0, 0.93fr);
+		grid-template-rows: minmax(0, 1fr) auto;
+	}
+	.detail-cover-view.is-character-view .detail-cover-body{display: contents;}
+	.detail-cover-view.is-character-view .detail-cover.is-character{
+		grid-area: 1 / 1; display: grid;
+		grid-template-columns: 64px minmax(0, 1fr);
+		grid-template-rows: minmax(0, 1fr) auto;
+		align-items: center; justify-content: stretch; gap: 0 16px;
+		min-height: 0; padding: 16px 26px 22px;
+		background-color: #151d32;
+	}
+	.detail-cover-view.is-character-view .detail-panel-header-scrim{
+		background: linear-gradient(to bottom, rgba(11,15,27,0.62), rgba(11,15,27,0.40) 40%, #11192b 100%);
+	}
+	.character-hero-art{
+		position: relative; display: block; grid-column: 1 / -1;
+		align-self: stretch; min-height: 0; margin: -16px -26px 0;
+		pointer-events: none; overflow: hidden;
+		mask-image: linear-gradient(to bottom, #000 82%, transparent);
+	}
+	.character-hero-art::before, .character-hero-art::after{
+		content: ""; position: absolute; inset: 0;
+		background-repeat: no-repeat; background-position: center;
+	}
+	.character-hero-art::before{
+		background-image: var(--character-element, none);
+		background-size: auto 62%; opacity: 0.23;
+	}
+	.character-hero-art::after{
+		background-image: var(--character-splash, none); background-size: cover;
+		transform: scale(1.22);
+		filter: drop-shadow(0 12px 20px rgba(7,10,18,0.38));
+	}
+	.detail-cover-view.is-character-view .detail-cover.is-character .phase-face-lg{
+		width: 64px; height: 64px;
+	}
+	.detail-cover-view.is-character-view .detail-cover.is-character .detail-panel-name{
+		font: 400 clamp(30px, 3.6vw, 47px)/1.03 Georgia, serif;
+		overflow-wrap: anywhere;
+	}
+	.detail-cover-view.is-character-view .detail-panel-header-text{gap: 8px;}
+	.character-element-label{
+		display: inline; color: #d1d9ea; font-size: 12px; font-weight: 650;
+	}
+	.character-overview{
+		grid-area: 2 / 1; min-width: 0;
+		padding: 4px 26px 24px; background: #11192b;
+	}
+	.character-overview .character-summary{gap: 8px;}
+	.character-overview .character-summary > div{
+		padding: 12px 10px; background: rgba(255,255,255,0.045);
+		border-color: rgba(207,216,249,0.14);
+	}
+	.character-overview .character-summary dd{font-size: 17px;}
+	.character-overview .detail-panel-note{margin-top: 12px; font-size: 12px;}
+	.character-history{
+		grid-area: 1 / 2 / 3 / 3; min-height: 0; min-width: 0;
+		padding: 56px 30px 26px; overflow-y: auto; overscroll-behavior: contain;
+		border-inline-start: 1px solid rgba(207,216,249,0.14);
+		background: #0e1321; scrollbar-width: thin;
+		scrollbar-color: var(--glass-border-hover) transparent;
+	}
+	.character-history .character-appearance-strip{margin: 0; padding: 15px 14px 12px;}
+	.character-history .character-appearance-strip figcaption{font-size: 14px;}
+	.character-history .character-appearance-gap-label{font-size: 12px;}
+	.character-history .character-appearance-years{margin-top: 12px; font-size: 11px;}
+	.character-history .character-history-heading{margin: 26px 0 8px; font-size: 30px;}
+	.character-history .char-appear-row{gap: 12px; min-height: 58px;}
+	.character-history .char-appear-version{font-size: 15px;}
+	.character-history .char-appear-jump{padding: 8px 10px;}
+}

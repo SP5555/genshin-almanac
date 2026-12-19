@@ -29,19 +29,22 @@
 		return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 	}
 
+	function inViewport(element) {
+		const rect = element.getBoundingClientRect();
+		return rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.right > 0 &&
+			rect.top < innerHeight && rect.left < innerWidth;
+	}
+
 	function visibleArt() {
-		const images = [...document.images].filter(image => {
-			const rect = image.getBoundingClientRect();
-			return rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.right > 0 &&
-				rect.top < innerHeight && rect.left < innerWidth;
-		});
+		const images = [...document.images].filter(inViewport);
 		for (const image of images) image.loading = "eager";
 
-		// The regional art is stored as CSS backgrounds, including Timeline's
-		// pseudo-element. Decode those alongside images in the first viewport.
+		// Regional art and other opted-in CSS backgrounds also belong to the
+		// first viewport, including artwork painted by pseudo-elements.
 		const backgrounds = new Set();
-		for (const layer of document.querySelectorAll(".region-bg")) {
-			for (const pseudo of [null, "::before"]) {
+		for (const layer of document.querySelectorAll(".region-bg, [data-page-art]")) {
+			if (!inViewport(layer)) continue;
+			for (const pseudo of [null, "::before", "::after"]) {
 				const style = getComputedStyle(layer, pseudo);
 				for (const match of style.backgroundImage.matchAll(/url\("([^"\n]+)"\)/g)) {
 					backgrounds.add(match[1]);

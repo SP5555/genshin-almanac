@@ -106,32 +106,39 @@ function buildAppearanceStrip(entries, dateRange, onJump, actionLabel) {
 	return figure;
 }
 
-export function buildCharacterDetails({ name, history, rarity, notes, dateRange, onJump, actionLabel }) {
+export function buildCharacterDetails({ name, history, rarity, notes, element: characterElement, dateRange, onJump, actionLabel }) {
 	let entries = [...history].sort((a, b) => a.date.localeCompare(b.date));
 	let { element, cover, body: content } = createCoverView();
 	element.classList.add("is-character-view");
-	buildCharacterHeader(cover, name, rarity, notes);
-	content.appendChild(buildCharacterSummary(entries, notes.preexisting));
+	element.dataset.panelCover = "";
+	buildCharacterHeader(cover, name, rarity, notes, characterElement);
+	let overview = document.createElement("div");
+	overview.className = "character-overview";
+	overview.appendChild(buildCharacterSummary(entries, notes.preexisting));
+	content.appendChild(overview);
 
 	if (notes.preexisting) {
 		let note = document.createElement("p");
 		note.className = "detail-panel-note";
 		note.textContent = "Already in the game at launch — these appearances are technically reruns, not a debut.";
-		content.appendChild(note);
+		overview.appendChild(note);
 	}
 
-	if (entries.length) content.appendChild(buildAppearanceStrip(entries, dateRange, onJump, actionLabel));
+	let historySection = document.createElement("section");
+	historySection.className = "character-history";
+	if (entries.length) historySection.appendChild(buildAppearanceStrip(entries, dateRange, onJump, actionLabel));
 
 	let heading = document.createElement("h3");
 	heading.className = "character-history-heading";
 	heading.textContent = "Banner history";
-	content.appendChild(heading);
+	historySection.appendChild(heading);
 
 	let list = document.createElement("div");
 	list.className = "char-appear-list";
 	entries.forEach(entry => {
 		list.appendChild(buildAppearanceRow(entry, () => onJump(entry), actionLabel));
 	});
-	content.appendChild(list);
+	historySection.appendChild(list);
+	content.appendChild(historySection);
 	return element;
 }

@@ -1,5 +1,5 @@
 import "../../shared/chrome.js";
-import { faceImg, joinNames, rarityBadge, onDelegatedActivate, namecardPath } from "../../shared/dom.js";
+import { faceImg, joinNames, onDelegatedActivate, namecardPath } from "../../shared/dom.js";
 import { previewNow } from "../../shared/dates.js";
 import { swapWithFade, createDetailDialog, initPanelGrabberDrag } from "../../shared/panel.js";
 import { buildCharacterDetails } from "../../shared/character-details.js";
@@ -531,13 +531,13 @@ function initCalendarToolbar() {
 // Reuses the shared detail-panel component from timeline.html/timeline.js
 // (style.css) rather than building a second popup/bottom-sheet from scratch.
 
-// Debut card: namecard art on its own layer (so hover-zoom transforms just
-// the art), rarity-colored avatar ring, variant ("five"/"four") picks the
-// card's accent. Birthdays don't use this — see buildBirthdayChip below;
-// they're light/recurring, not a one-time historical fact like a debut.
-function buildCharacterCard(name, variant, badges) {
+// Regular wishes show the same namecard layout for new and returning
+// characters. Rarity controls the card size; release controls its glow.
+function buildCharacterCard(entry, size, isDebut) {
+	let name = entry.name;
+	let isFive = size === "five";
 	let card = document.createElement("div");
-	card.className = "calendar-day-card is-" + variant;
+	card.className = `calendar-day-card is-${size}` + (isDebut ? " is-release" : "");
 	card.dataset.character = name;
 	card.tabIndex = 0;
 	card.setAttribute("role", "button");
@@ -545,6 +545,7 @@ function buildCharacterCard(name, variant, badges) {
 
 	let art = document.createElement("div");
 	art.className = "calendar-day-card-art";
+	art.dataset.pageArt = "";
 	art.style.backgroundImage = `url(${namecardPath(name)})`;
 	card.appendChild(art);
 
@@ -552,10 +553,9 @@ function buildCharacterCard(name, variant, badges) {
 	scrim.className = "calendar-day-card-scrim";
 	card.appendChild(scrim);
 
-	let rarity = characterRarity[name];
 	let avatarWrap = document.createElement("div");
-	avatarWrap.className = "avatar-wrap avatar-wrap-lg is-release" + (rarity === "4" ? " is-four" : "");
-	avatarWrap.appendChild(faceImg(name, "phase-face-lg is-release" + (rarity === "4" ? " rarity-four" : "")));
+	avatarWrap.className = "avatar-wrap " + (isFive ? "avatar-wrap-lg" : "avatar-wrap-sm") + (isDebut ? " is-release" : "");
+	avatarWrap.appendChild(faceImg(name, (isFive ? "phase-face-lg" : "char-face-sm") + (isDebut ? " is-release" : "")));
 	card.appendChild(avatarWrap);
 
 	let info = document.createElement("div");
@@ -567,13 +567,8 @@ function buildCharacterCard(name, variant, badges) {
 
 	let badgesWrap = document.createElement("div");
 	badgesWrap.className = "calendar-day-card-badges";
-	badges.forEach(b => {
-		let el = document.createElement("span");
-		el.className = b.className;
-		el.textContent = b.text;
-		if (b.title) el.title = b.title;
-		badgesWrap.appendChild(el);
-	});
+	if (isDebut || (isFive && !entry.preexisting)) badgesWrap.appendChild(appearanceTag(entry, isDebut));
+	if (entry.rateDown) badgesWrap.appendChild(rateDownTag());
 	let element = characterElements[name];
 	if (element) {
 		let elIcon = document.createElement("img");
@@ -592,13 +587,13 @@ function buildCharacterCard(name, variant, badges) {
 function buildCalendarCharacterView(name) {
 	return buildCharacterDetails({
 		name, history: characterAppearances[name] || [], rarity: characterRarity[name],
+		element: characterElements[name],
 		notes: characterNotes[name] || {}, dateRange: appearanceDateRange, onJump: entry => jumpToDate(entry.date), actionLabel: "Jump to date",
 	});
 }
 
-// Just a ringed avatar + name, no card/art — birthdays sit in a wrapped row
-// rather than the debut cards' stacked list (see buildCharacterCard). Ring
-// is always the birthday accent regardless of the character's own rarity.
+// Birthdays sit in a wrapped row of portraits, with a birthday-colored
+// ring regardless of the character's rarity.
 function buildBirthdayChip(name) {
 	let chip = document.createElement("div");
 	chip.className = "calendar-birthday-chip";
@@ -630,32 +625,25 @@ function buildDayLineup(banner, debuts) {
 	header.append(title, link);
 	card.appendChild(header);
 
-	let debutNames = new Set();
-	if (debuts?.version === banner.version && debuts.phaseLabel === banner.phaseLabel) {
-		let debutGroup = document.createElement("div");
-		debutGroup.className = "calendar-lineup-debuts";
-		let caption = document.createElement("p");
-		caption.className = "calendar-lineup-caption";
-		caption.textContent = "Debuts";
-		debutGroup.appendChild(caption);
-		for (let entry of [...debuts.five, ...debuts.four]) {
-			debutNames.add(entry.name);
-			let badges = [rarityBadge(entry.rarity)];
-			if (entry.rateDown) badges.push({
-				className: "rate-down-tag", text: "Rate-down",
-				title: "Available via the standard rate-down pool",
-			});
-			debutGroup.appendChild(buildCharacterCard(entry.name, entry.rarity === "5" ? "five" : "four", badges));
-		}
-		card.appendChild(debutGroup);
-	}
+	let debutNames = new Set(debuts?.version === banner.version && debuts.phaseLabel === banner.phaseLabel
+		? [...debuts.five, ...debuts.four].map(entry => entry.name) : []);
 
 	for (let [entries, size] of [[banner.five, "five"], [banner.four, "four"]]) {
-		let featured = entries.filter(entry => !debutNames.has(entry.name));
-		if (!featured.length) continue;
+		if (!entries.length) continue;
 		let group = document.createElement("div");
 		group.className = `calendar-lineup-roster is-${size}`;
-		featured.forEach(entry => group.appendChild(buildPhaseUnit(entry, size)));
+		if (banner.variant) {
+			entries.forEach(entry => group.appendChild(buildPhaseUnit(entry, size)));
+		} else {
+			group.classList.add("calendar-lineup-cards");
+			let caption = document.createElement("p");
+			caption.className = "calendar-lineup-rarity";
+			caption.textContent = size === "five" ? "5-star" : "4-star";
+			let cards = document.createElement("div");
+			cards.className = "calendar-lineup-card-grid";
+			entries.forEach(entry => cards.appendChild(buildCharacterCard(entry, size, entry.isRelease || debutNames.has(entry.name))));
+			group.append(caption, cards);
+		}
 		card.appendChild(group);
 	}
 
@@ -669,7 +657,7 @@ function buildDayLineup(banner, debuts) {
 	return card;
 }
 
-// Each unit is clickable (dataset.character), same as the debut cards and
+// Each compact Wish unit is clickable, same as the regular cards and
 // birthday chips — delegated on the dialog’s view slot.
 function buildPhaseUnit(entry, size) {
 	let isFive = size === "five";
@@ -693,13 +681,7 @@ function buildPhaseUnit(entry, size) {
 		name.textContent = entry.name;
 		text.appendChild(name);
 		if (!entry.preexisting) text.appendChild(appearanceTag(entry));
-		if (entry.rateDown) {
-			let poolTag = document.createElement("span");
-			poolTag.className = "rate-down-tag";
-			poolTag.textContent = "Rate-down";
-			poolTag.title = "Not a truly exclusive/limited character — already available via the standard rate-down pool";
-			text.appendChild(poolTag);
-		}
+		if (entry.rateDown) text.appendChild(rateDownTag());
 		unit.appendChild(text);
 	} else {
 		let name = document.createElement("span");
@@ -712,10 +694,18 @@ function buildPhaseUnit(entry, size) {
 	return unit;
 }
 
-function appearanceTag(entry) {
+function rateDownTag() {
 	let tag = document.createElement("span");
-	tag.className = "rerun-tag" + (entry.rerun === 0 ? " is-first" : "");
-	tag.textContent = entry.rerun === 0 ? "Release" : `Rerun ${entry.rerun}`;
+	tag.className = "rate-down-tag";
+	tag.textContent = "Rate-down";
+	tag.title = "Available via the standard rate-down pool";
+	return tag;
+}
+
+function appearanceTag(entry, isDebut = entry.isRelease) {
+	let tag = document.createElement("span");
+	tag.className = "rerun-tag" + (isDebut ? " is-first" : "");
+	tag.textContent = isDebut ? "Release" : `Rerun ${entry.rerun}`;
 	return tag;
 }
 
@@ -748,7 +738,7 @@ function swapPanelView() {
 	cancelPanelSwap = swapWithFade(panel, [detailDialog.slot], () => {
 		renderPanelTop();
 		panel.focus({ preventScroll: true });
-	});
+	}, { resizeWidth: true });
 }
 
 function restoreDayScroll(view) {
@@ -761,9 +751,8 @@ function restoreDayScroll(view) {
 	// less room to scroll than the day view had before the drill-down.
 	let initialScroll = content.scrollTop;
 	requestAnimationFrame(() => {
-		let resize = panel.getAnimations().find(animation => animation.transitionProperty === "height");
-		let finished = resize ? resize.finished.catch(() => {}) : Promise.resolve();
-		finished.then(() => {
+		let resizes = panel.getAnimations().filter(animation => ["width", "height"].includes(animation.transitionProperty));
+		Promise.allSettled(resizes.map(animation => animation.finished)).then(() => {
 			if (panelStack[panelStack.length - 1] === view && content.scrollTop === initialScroll) {
 				content.scrollTop = view.scrollTop;
 			}
@@ -811,7 +800,11 @@ function buildDayView(isoDate) {
 	let banners = bannersByDate.get(isoDate) || [];
 	let birthdayNames = getBirthdaysForDate(isoDate);
 
-	let isEmpty = !launchVersion && !banners.length && !birthdayNames;
+	let hasBannerContent = Boolean(launchVersion || banners.length);
+	let isEmpty = !hasBannerContent && !birthdayNames;
+	element.classList.toggle("has-banner-content", hasBannerContent);
+	element.toggleAttribute("data-panel-cover", hasBannerContent);
+	element.classList.toggle("is-empty", isEmpty);
 	let header = document.createElement("header");
 	header.className = "calendar-day-masthead";
 	header.classList.toggle("has-launch", Boolean(launchVersion));
@@ -829,22 +822,27 @@ function buildDayView(isoDate) {
 	tile.append(dayName, number, monthYear);
 	header.appendChild(tile);
 
-	if (launchVersion) {
+	let bannerVersion = launchVersion || banners[0]?.version;
+	if (bannerVersion) {
 		let launch = document.createElement("div");
 		launch.className = "calendar-day-launch";
+		if (!launchVersion) launch.classList.add("calendar-day-phase");
 		let patchTitle = document.createElement("h2");
 		patchTitle.className = "calendar-day-patch-title";
-		patchTitle.textContent = versionTitles[launchVersion] || `Version ${launchVersion}`;
+		patchTitle.textContent = versionTitles[bannerVersion] || `Version ${bannerVersion}`;
 		let versionLabel = document.createElement("p");
 		versionLabel.className = "calendar-day-launch-label";
-		versionLabel.textContent = versionTitles[launchVersion] ? `Version ${launchVersion} launch` : "Version launch";
+		versionLabel.textContent = launchVersion
+			? (versionTitles[bannerVersion] ? `Version ${bannerVersion} launch` : "Version launch")
+			: `Version ${bannerVersion} · Banner change`;
 		launch.append(patchTitle, versionLabel);
 		header.appendChild(launch);
 
-		let regionArt = versionMeta[launchVersion.split(".")[0]]?.bgImage;
+		let regionArt = versionMeta[bannerVersion.split(".")[0]]?.bgImage;
 		if (regionArt) {
 			let url = new URL(`../../../assets/regions/${regionArt}.jpg`, import.meta.url);
 			header.style.setProperty("--day-region", `url("${url.href}")`);
+			header.dataset.pageArt = "";
 		}
 	}
 	if (isEmpty) {
@@ -858,18 +856,23 @@ function buildDayView(isoDate) {
 	}
 	element.appendChild(header);
 
+	let events = document.createElement("div");
+	events.className = "calendar-day-events";
 	if (banners.length) {
-		let section = appendDaySection(element, "Banners starting");
+		let section = appendDaySection(events, "Banners starting");
+		section.classList.add("calendar-banner-section");
 		let debuts = debutsByDate.get(isoDate);
 		banners.forEach(banner => section.appendChild(buildDayLineup(banner, debuts)));
 	}
 	if (birthdayNames) {
-		let section = appendDaySection(element, "Birthdays");
+		let section = appendDaySection(events, "Birthdays");
+		section.classList.add("calendar-birthday-section");
 		let row = document.createElement("div");
 		row.className = "calendar-birthday-row";
 		birthdayNames.forEach(name => row.appendChild(buildBirthdayChip(name)));
 		section.appendChild(row);
 	}
+	if (events.childElementCount) element.appendChild(events);
 	if (!isEmpty && !banners.length && isoDate <= toIsoDate(previewNow())) {
 		element.appendChild(buildAlmanacDateLink(isoDate));
 	}
@@ -903,6 +906,7 @@ function closeDayPanel() {
 	if (!panel.classList.contains("is-open")) return;
 	detailDialog.hide();
 	panel.style.height = "";
+	panel.style.width = "";
 	cancelPanelSwap?.();
 	dayScrollArea = null;
 	panelStack = [];
