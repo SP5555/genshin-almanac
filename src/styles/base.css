@@ -905,20 +905,101 @@ html.panel-open, body.panel-open{overflow: hidden; overscroll-behavior: none;}
 
 /* The same character view is a compact, scrolling sheet on mobile and a
    two-column profile on desktop. Only the history column scrolls there. */
-.character-hero-art, .character-element-label{display: none;}
+.character-hero-art, .character-element-label, .character-element-effects{display: none;}
 
 @media (min-width: 900px) and (prefers-reduced-motion: no-preference){
 	.detail-panel{
 		transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, height 0.3s ease, width 0.3s ease;
 	}
+	.character-element-effects{
+		position: absolute; inset: 0; z-index: 2; display: block; overflow: hidden;
+		pointer-events: none;
+	}
+	.character-element-effects::before{
+		content: ""; position: absolute; inset: 0;
+		background:
+			radial-gradient(ellipse at 10% 15%, color-mix(in srgb, var(--effect-color) 24%, transparent), transparent 54%),
+			radial-gradient(ellipse at 90% 74%, color-mix(in srgb, var(--effect-color) 17%, transparent), transparent 50%);
+		animation: element-aura 9s ease-in-out infinite alternate paused;
+	}
+	.element-particle{
+		position: absolute; top: var(--particle-y); left: var(--particle-x);
+		width: var(--particle-size); height: var(--particle-size);
+		border-radius: 50%; background: var(--effect-highlight);
+		box-shadow: 0 0 10px var(--effect-color); opacity: 0;
+		animation: element-drift var(--particle-duration) linear var(--particle-delay) infinite paused;
+		will-change: transform, opacity;
+	}
+	.detail-panel.is-open .character-element-effects::before,
+	.detail-panel.is-open .element-particle{animation-play-state: running;}
+
+	.element-particle.is-trail{
+		width: calc(var(--particle-size) * 3); height: calc(var(--particle-size) * 0.7);
+		border-top: 2px solid var(--effect-highlight); border-radius: 50%;
+		background: transparent; box-shadow: none;
+		filter: drop-shadow(0 0 5px var(--effect-color));
+	}
+	.element-particle.is-diamond{
+		border-radius: 0; box-shadow: none;
+		background: linear-gradient(135deg, var(--effect-highlight), var(--effect-color));
+		clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+	}
+	.element-particle.is-arc{
+		height: calc(var(--particle-size) * 0.6); border-radius: 0; box-shadow: none;
+		background: var(--effect-highlight);
+		clip-path: polygon(0 65%, 37% 34%, 29% 0, 69% 43%, 61% 58%, 100% 29%, 65% 91%, 69% 58%, 43% 36%, 48% 54%, 0 78%);
+		animation-name: element-arc;
+	}
+	.element-particle.is-leaf{
+		height: calc(var(--particle-size) * 0.6); border-radius: 0 75% 0 75%; box-shadow: none;
+		background: linear-gradient(135deg, var(--effect-highlight), var(--effect-color) 65%);
+	}
+	.element-particle.is-bubble{
+		border: 1.5px solid color-mix(in srgb, var(--effect-highlight) 85%, transparent);
+		background: radial-gradient(circle at 28% 24%, rgba(255,255,255,0.5), transparent 45%);
+		box-shadow: inset 0 0 4px var(--effect-color);
+		--particle-end-scale: 1.3;
+	}
+	.element-particle.is-drop{
+		height: calc(var(--particle-size) * 1.5); border-radius: 65% 65% 50% 50%;
+		background: linear-gradient(to bottom, var(--effect-highlight), var(--effect-color));
+	}
+	.element-particle.is-ember{
+		height: calc(var(--particle-size) * 1.6);
+		background: linear-gradient(to top, var(--effect-highlight), var(--effect-color) 70%, transparent);
+		box-shadow: 0 0 12px var(--effect-color);
+	}
+	.element-particle.is-crystal{
+		border-radius: 0; box-shadow: none;
+		background: linear-gradient(var(--effect-highlight), var(--effect-highlight)) center / 2px 100% no-repeat;
+		filter: drop-shadow(0 0 4px var(--effect-color));
+	}
+	.element-particle.is-crystal::before, .element-particle.is-crystal::after{
+		content: ""; position: absolute; inset: 0;
+		background: inherit; transform: rotate(60deg);
+	}
+	.element-particle.is-crystal::after{transform: rotate(-60deg);}
+}
+
+@keyframes element-drift{
+	0%{opacity: 0; transform: translate3d(0,0,0) rotate(var(--particle-angle)) scale(0.65);}
+	14%, 74%{opacity: var(--particle-opacity);}
+	100%{opacity: 0; transform: translate3d(var(--drift-x),var(--drift-y),0) rotate(var(--particle-end-angle)) scale(var(--particle-end-scale, 1));}
+}
+@keyframes element-arc{
+	0%{opacity: 0; transform: translate3d(0,0,0) rotate(var(--particle-angle)) scale(0.8);}
+	28%, 55%{opacity: 0;}
+	43%{opacity: var(--particle-opacity);}
+	100%{opacity: 0; transform: translate3d(var(--drift-x),var(--drift-y),0) rotate(var(--particle-end-angle));}
+}
+@keyframes element-aura{
+	from{opacity: 0.45; transform: scale(1);}
+	to{opacity: 0.8; transform: scale(1.12);}
 }
 
 @media (min-width: 900px){
 	.detail-panel:has(.is-character-view){
 		width: min(1200px, 94vw); height: min(660px, 82vh); overflow: hidden;
-	}
-	.detail-panel:has(.is-character-view):not(:has(.char-appear-row:nth-child(3))){
-		height: min(585px, 82vh);
 	}
 	.detail-panel:has([data-panel-cover]) .detail-panel-topbar{
 		position: absolute; inset: 0 0 auto; z-index: 3;
@@ -959,7 +1040,7 @@ html.panel-open, body.panel-open{overflow: hidden; overscroll-behavior: none;}
 	}
 	.character-hero-art::before{
 		background-image: var(--character-element, none);
-		background-size: auto 62%; opacity: 0.23;
+		background-size: auto 88%; opacity: 0.23;
 	}
 	.character-hero-art::after{
 		background-image: var(--character-splash, none); background-size: cover;

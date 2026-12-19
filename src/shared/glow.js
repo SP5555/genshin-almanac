@@ -8,6 +8,7 @@
 // not a page's own <script> tag order.
 import "./glow-config.js";
 import { faceImg, rarityBadge, namecardPath, splashPath } from "./dom.js";
+import { buildElementEffects } from "./element-effects.js";
 
 /**
  * The detail panel's character-view header — namecard title card (art +
@@ -50,6 +51,8 @@ export function buildCharacterHeader(header, name, rarity, notes, element) {
 	if (element) {
 		let icon = new URL(`assets/elements/${element.toLowerCase()}.svg`, document.baseURI);
 		hero.style.setProperty("--character-element", `url("${icon}")`);
+		let effects = buildElementEffects(element);
+		if (effects) hero.appendChild(effects);
 	}
 	header.appendChild(hero);
 
