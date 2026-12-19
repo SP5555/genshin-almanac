@@ -487,5 +487,13 @@
 		"4": ["Ifa", "Iansan", "Ororon", "Kachina"]
 	},
 	"date": "2026-11-04"
+},{
+	"version": "7.3",
+	"title": "The World She Loves",
+	"banner": [
+		{ "5": ["Anastasya", "Danica"], "4": ["Alyosha", "Layla", "Sucrose"] },
+		{ "5": ["Nicole", "Varka"], "4": [] }
+	],
+	"date": "2026-12-16"
 }
 ]
