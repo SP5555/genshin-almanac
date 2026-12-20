@@ -40,12 +40,12 @@ function between([min, max]) {
 	return min + Math.random() * (max - min);
 }
 
-export function buildElementEffects(element) {
+export function buildElementEffects(element, { density = 1 } = {}) {
 	const preset = PRESETS[element];
 	if (!preset) return null;
 
 	const layer = document.createElement("div");
-	layer.className = "character-element-effects";
+	layer.className = "element-effects";
 	layer.dataset.element = element;
 	layer.setAttribute("aria-hidden", "true");
 	layer.style.setProperty("--effect-color", preset.color);
@@ -53,7 +53,8 @@ export function buildElementEffects(element) {
 
 	let index = 0;
 	for (const [shape, count] of Object.entries(preset.shapes)) {
-		for (let i = 0; i < count; i++, index++) {
+		let particleCount = Math.round(count * density);
+		for (let i = 0; i < particleCount; i++, index++) {
 			const particle = document.createElement("span");
 			particle.className = `element-particle is-${shape}`;
 			// Most particles live around the edges so the face stays readable.

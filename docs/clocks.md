@@ -32,6 +32,8 @@ reset. Sunday keeps a distinct accent because every domain is open.
 
 The update card pairs the viewer's local target date with the countdown
 and the elapsed share of the version cycle. Both countdowns use explicit
-units so they read differently from local clock times. The page detects
+units so they read differently from local clock times. Use minute precision
+until the final minute to keep simultaneous countdowns visually calm. Overdue
+time stays at minute precision. The page detects
 the update status again each tick, including when a confirmed launch
 passes while the page is open.

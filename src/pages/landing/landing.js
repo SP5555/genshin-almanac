@@ -7,6 +7,7 @@ import { swapWithFade } from "../../shared/panel.js";
 import { loadJSON } from "../../shared/data.js";
 import { versionBanners } from "../../shared/banner-history.js";
 import { serverResets } from "../../shared/server-resets.js";
+import { buildElementEffects } from "../../shared/element-effects.js";
 
 // Glow matches the element SVGs. See data/SOURCES.md before adding a splash.
 const ELEMENT_COLORS = {
@@ -117,6 +118,8 @@ function buildSpotlightFiveCard(character, data, versionIdx, phaseIdx, notes, el
 	dragLayer.appendChild(img);
 	imgWrap.appendChild(dragLayer);
 	card.appendChild(imgWrap);
+	let effects = buildElementEffects(element, { density: 0.65 });
+	if (effects) card.appendChild(effects);
 	attachSpringDrag(card, dragLayer, {
 		stiffness: FIVE_SPRING_STIFFNESS,
 		damping: FIVE_SPRING_DAMPING,

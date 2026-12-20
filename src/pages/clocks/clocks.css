@@ -46,6 +46,11 @@
 	font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
 }
 .update-target{font-size: 13px; color: var(--clocks-muted);}
+.update-target-group{display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px 8px;}
+.update-target-zone{
+	padding: 3px 6px; border: 1px solid var(--clocks-border); border-radius: 4px;
+	color: var(--clocks-muted); font-size: 11px; white-space: nowrap;
+}
 .update-card.is-confirmed{border-color: #a58c61;}
 .update-card.is-confirmed .update-badge{color: var(--clocks-gold);}
 .update-card.is-overdue{border-color: var(--chronicled);}
@@ -57,7 +62,7 @@
 .dur-part{display: flex; flex-direction: column;}
 .dur-part[hidden]{display: none;}
 .update-countdown .dur-num{font-size: clamp(28px, 4.4vw, 63px); font-weight: 650; line-height: 1;}
-.dur-unit, .clock-readout-unit{color: var(--clocks-muted); font-size: 11px; line-height: 1.35; margin-top: 4px;}
+.dur-unit{color: var(--clocks-muted); font-size: 11px; line-height: 1.35; margin-top: 4px;}
 .update-bar-track{
 	height: 4px; margin-top: 20px; overflow: hidden; border-radius: var(--radius-full);
 	background: var(--clocks-border);
@@ -157,28 +162,92 @@
 }
 
 .clock-card{
-	display: grid; justify-items: start; align-content: start; gap: 7px;
-	padding: 14px;
+	display: grid; grid-template-rows: auto 1fr; overflow: hidden;
+	background: #151c30;
 }
-.clock-card-header{text-align: left;}
-.clock-server-name{font: 400 clamp(22px, 2.1vw, 30px)/1.12 Georgia, serif;}
-.clock-server-offset{color: var(--clocks-muted); font-size: 11px; margin-top: 3px;}
-.clock-card.is-next-reset{border-color: #a58c61;}
-.clock-next-label{color: var(--clocks-gold); font-size: 11px; font-weight: 650;}
+.clock-sky{
+	position: relative; isolation: isolate; overflow: hidden;
+	display: grid; align-content: start; gap: 6px; min-height: 170px;
+	padding: clamp(14px, 1.7vw, 22px);
+	background: linear-gradient(180deg, var(--sky-top, #161c45), var(--sky-horizon, #394a76));
+}
+.clock-sky::before, .clock-sky::after{content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;}
+.clock-sky::before{
+	background: radial-gradient(1px 1px at 73% 12%, #e4eafa 80%, transparent),
+		radial-gradient(1px 1px at 88% 20%, #f4eee4 80%, transparent),
+		radial-gradient(1.5px 1.5px at 62% 29%, #e4eafa 80%, transparent),
+		radial-gradient(1px 1px at 94% 43%, #f4eee4 80%, transparent),
+		radial-gradient(1px 1px at 79% 55%, #e4eafa 80%, transparent);
+	opacity: 0;
+}
+.clock-card.is-night .clock-sky::before{opacity: 0.8;}
+.clock-sky::after{background: linear-gradient(90deg, rgba(11,17,38,0.3), transparent 82%);}
+.clock-sky-orb{
+	position: absolute; right: -12px; bottom: -22px; z-index: -1;
+	width: 104px; height: 104px; border-radius: 50%;
+	background: radial-gradient(circle at 34% 30%, #fff3c8, #e4b87b 68%);
+	box-shadow: 0 0 36px 8px rgba(255,211,145,0.33);
+	opacity: 0.72; transform: translateY(var(--orb-rise, 0px));
+}
+.clock-card.is-night .clock-sky-orb{
+	width: 72px; height: 72px; right: 15px; bottom: 14px;
+	background: radial-gradient(circle at 28% 27%, #f6f2e9, #a9b9d5 72%);
+	box-shadow: 0 0 30px 3px rgba(181,205,244,0.22);
+}
+.clock-card-header{text-align: left; min-height: 47px;}
+.clock-server-name{font: 400 clamp(22px, 2.1vw, 29px)/1.12 Georgia, serif; text-shadow: 0 1px 12px #18243a;}
+.clock-server-offset{color: #e3e8f1; font-size: 11px; margin-top: 3px;}
+.clock-server-time{
+	display: flex; align-items: baseline; gap: 5px;
+	font-size: clamp(40px, 4vw, 54px); font-weight: 550; line-height: 1;
+	letter-spacing: -0.06em; font-variant-numeric: tabular-nums; color: #fff9ed;
+	text-shadow: 0 2px 16px rgba(13,22,44,0.45);
+}
+.clock-period{font-size: 0.34em; font-weight: 650; letter-spacing: 0;}
+.clock-server-date{font-size: 12px; color: #f0ebe9;}
+.clock-card-body{display: grid; align-content: start; gap: 9px; padding: clamp(12px, 1.6vw, 18px);}
+.clock-reset-heading, .clock-week-heading{
+	display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px;
+	color: var(--clocks-muted); font-size: 11px;
+}
+.clock-next-label{color: var(--clocks-gold); font-size: 10px; font-weight: 650; white-space: nowrap;}
+.clock-next-label[hidden]{display: none;}
 .clock-readout{
-	display: flex; justify-content: center; gap: 4px;
-	font-variant-numeric: tabular-nums;
+	display: flex; align-items: baseline; gap: 10px;
+	font-variant-numeric: tabular-nums; color: #f4eee4;
 }
-.clock-readout-cell{
-	display: flex; flex-direction: column; align-items: center;
-	min-width: 2.7ch;
+.clock-readout .dur-part{
+	flex-direction: row; align-items: baseline; gap: 3px;
 }
-.clock-readout-cell .dur-num{font-size: clamp(18px, 1.9vw, 24px); font-weight: 650; line-height: 1;}
-.clock-local-time{ font-size: 13px; font-weight: 650; text-align: center;}
-.clock-weekstrip{ display: flex; gap: 4px;}
+.clock-readout .dur-num{font-size: clamp(22px, 2.1vw, 30px); font-weight: 650; line-height: 1;}
+.clock-readout .dur-unit{font-size: 13px; margin: 0;}
+.clock-local-time{font-size: 11px; color: var(--clocks-muted);}
+.clock-day-strip{display: grid; gap: 6px; margin-block: 12px 7px;}
+.clock-day-rail{
+	position: relative; height: 8px; border-radius: 6px;
+	background: linear-gradient(90deg, #46577f 0% 25%, #d0a979 25% 75%, #46577f 75%);
+}
+.clock-reset-tick{
+	position: absolute; left: calc(100% / 6); top: 50%; width: 2px; height: 16px;
+	transform: translate(-50%, -50%); background: #f6d798; border-radius: 1px;
+}
+.clock-reset-tick::before{
+	content: "04 reset"; position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%);
+	font-size: 9px; white-space: nowrap; color: var(--clocks-gold);
+}
+.clock-day-now{
+	position: absolute; left: var(--server-hour, 0%); top: 50%;
+	width: 11px; height: 11px; transform: translate(-50%, -50%); border-radius: 50%;
+	background: #fff8ec; box-shadow: 0 0 0 2px #151c30; z-index: 1;
+}
+.clock-day-hours{display: flex; justify-content: space-between; color: var(--clocks-muted); font-size: 9px; font-variant-numeric: tabular-nums;}
+.clock-week-heading{padding-top: 9px; border-top: 1px solid var(--clocks-border);}
+.clock-week-heading strong{color: #f4eee4; font-weight: 650;}
+.clock-weekstrip{display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px;}
 .clock-weekday-letter{
-	display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%;
-	font-size: 10px; font-weight: 650; color: var(--clocks-muted);
+	display: grid; place-items: center; min-width: 0; height: 25px; border-radius: 5px;
+	font-size: 11px; font-weight: 650; color: var(--clocks-muted);
+	background: rgba(255,255,255,0.035);
 }
 .clock-weekday-letter.is-today{background: var(--letter-color); color: #fff;}
 .clock-weekday-letter.is-today:last-child{color: #171729;}

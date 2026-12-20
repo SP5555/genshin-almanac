@@ -23,6 +23,7 @@
 	max-width: 44ch; margin-top: 16px; color: var(--calendar-muted);
 	font-size: clamp(15px, 1.6vw, 19px); line-height: 1.55;
 }
+.calendar-intro .char-search{margin-top: 14px;}
 .calendar-legend{
 	display: flex; flex-wrap: wrap; gap: 8px 16px;
 	max-width: 410px; margin: 0; padding: 0; list-style: none;

@@ -1,8 +1,8 @@
 # Landing page (`index.html` / `src/pages/landing/`)
 
-Cross-cutting notes live in `AGENTS.md`. The desktop masthead pairs the
-site title with the banner spotlight. Below 900px the spotlight sits
-directly under the title. The three destination cards and archive ticker
+Cross-cutting notes live in `AGENTS.md`. The masthead sits above the banner
+spotlight at every width, giving the featured artwork the full content width.
+The three destination cards and archive ticker
 follow the spotlight in reading order at every width.
 
 **Spotlight** is whichever phase `liveBannerState()` says is running, not
@@ -31,12 +31,16 @@ debut isn't a tracked banner.
 ## Spotlight cards
 
 The featured pair stays side by side at every width. A single featured
-banner uses a wider frame. Four-stars keep the smaller card treatment,
+banner is centered at the same size as either card in a pair. Four-stars keep the smaller card treatment,
 with two per row below 600px and three across above.
 
 **Splash crop:** the absolute image scales by card height and can bleed past
 its sides. A flex child at `height: 100%` inside an aspect-ratio wrapper can
 inflate the wrapper. Missing Wish art leaves a short note in the art slot.
+
+Five-star spotlight cards reuse the character detail panel's elemental
+particle presets at lower density and opacity. The shared CSS enables them
+on desktop only and respects reduced-motion preferences.
 
 **`attachSpringDrag`:** one continuous damped spring, never snaps to the
 cursor. Mouse only, with reduced motion respected (touch would fight page scroll). Both rarities call

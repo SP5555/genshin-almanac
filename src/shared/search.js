@@ -152,7 +152,7 @@ export function initSearch(getNames, aliasesByName, onSelect, {
 
 		currentMatches.forEach((name, i) => {
 			let item = document.createElement("div");
-			item.className = "char-search-result";
+			item.className = "char-search-result dropdown-row";
 			item.id = `character-search-match-${i}`;
 			item.setAttribute("role", "option");
 			item.setAttribute("aria-selected", "false");

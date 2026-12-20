@@ -260,7 +260,9 @@ function buildMajorRow(group) {
 
 	let marker = document.createElement("div");
 	marker.className = "vt-major-marker";
-	marker.textContent = group.major;
+	let number = document.createElement("span");
+	number.textContent = group.major;
+	marker.appendChild(number);
 	row.appendChild(buildMarkerCol(marker));
 
 	let content = document.createElement("div");
@@ -386,18 +388,68 @@ function buildVersionNav(groups) {
 	});
 }
 
+function initVersionPicker(data) {
+	let picker = document.getElementById("timelineVersionPicker");
+	let trigger = picker.querySelector("summary");
+	let value = document.getElementById("timelineVersionValue");
+	let options = picker.querySelector(".timeline-version-options");
+	for (let entry of data) {
+		let button = document.createElement("button");
+		button.type = "button";
+		button.className = "dropdown-row";
+		let badge = document.createElement("span");
+		badge.className = "timeline-version-badge";
+		badge.textContent = entry.version;
+		let text = document.createElement("span");
+		text.className = "char-search-result-text";
+		let title = document.createElement("span");
+		title.className = "timeline-version-option-title";
+		title.textContent = entry.title;
+		text.appendChild(title);
+		if (entry.label) {
+			let label = document.createElement("span");
+			label.className = "timeline-version-option-label";
+			label.textContent = entry.label;
+			text.appendChild(label);
+		}
+		button.append(badge, text);
+		button.addEventListener("click", () => {
+			value.textContent = entry.label || `Version ${entry.version}`;
+			picker.open = false;
+			trigger.focus({ preventScroll: true });
+			jumpToVersion(entry.version);
+			setQueryParam("v", entry.version);
+			setQueryParam("phase", null);
+		});
+		options.appendChild(button);
+	}
+	picker.addEventListener("keydown", event => {
+		if (event.key === "Escape" && picker.open) {
+			event.preventDefault();
+			event.stopPropagation();
+			picker.open = false;
+			trigger.focus({ preventScroll: true });
+		} else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+			event.preventDefault();
+			picker.open = true;
+			let buttons = [...options.children];
+			let index = buttons.indexOf(document.activeElement);
+			let next = event.key === "ArrowDown" ? Math.min(index + 1, buttons.length - 1)
+				: index === -1 ? buttons.length - 1 : Math.max(0, index - 1);
+			buttons[next]?.focus();
+		}
+	});
+	picker.addEventListener("focusout", event => {
+		if (!picker.contains(event.relatedTarget)) picker.open = false;
+	});
+	document.addEventListener("pointerdown", event => {
+		if (!picker.contains(event.target)) picker.open = false;
+	});
+}
+
 function init(data) {
 	let groups = groupByMajor(data);
-	let picker = document.getElementById("timelineVersionPicker");
-	for (let entry of data) {
-		picker.add(new Option(`${entry.label || entry.version} · ${entry.title}`, entry.version));
-	}
-	picker.addEventListener("change", () => {
-		if (!picker.value) return;
-		jumpToVersion(picker.value);
-		setQueryParam("v", picker.value);
-		setQueryParam("phase", null);
-	});
+	initVersionPicker(data);
 	let root = document.getElementById("timelineRoot");
 	let majorBlocks = [];
 	let now = previewNow().getTime();
@@ -610,7 +662,6 @@ async function bootstrapArtifacts() {
 	const searchInput = document.getElementById("charSearchInput");
 	searchInput.placeholder = "Search sets or pieces…";
 	searchInput.setAttribute("aria-label", "Search artifact sets or pieces");
-	const picker = document.getElementById("timelineVersionPicker");
 	const root = document.getElementById("timelineRoot");
 	const panel = document.getElementById("detailPanel");
 	const close = () => {
@@ -644,18 +695,11 @@ async function bootstrapArtifacts() {
 	document.getElementById("detailPanelBackdrop").addEventListener("click", close);
 	document.addEventListener("keydown", event => { if (event.key === "Escape") close(); });
 	initPanelGrabberDrag(close);
-	for (const entry of data) {
-		picker.add(new Option(`${entry.label || entry.version} · ${entry.title}`, entry.version));
-	}
+	initVersionPicker(data);
 	const groups = groupByMajor(data);
 	const blocks = groups.map(group => buildVersionBlock(group, entry =>
 		buildPatchRow(entry, buildArtifactRelease(artifacts.filter(set => set.version === entry.version), open))));
 	root.append(...blocks);
-	picker.addEventListener("change", () => {
-		if (!picker.value) return;
-		jumpToVersion(picker.value);
-		setQueryParam("v", picker.value);
-	});
 	initRegionBackground();
 	observeVersionNav(groups, blocks);
 	const params = new URLSearchParams(location.search);

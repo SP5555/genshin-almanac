@@ -105,8 +105,10 @@
 .vt-major-marker{
 	width: clamp(32px, 5vw, 56px); aspect-ratio: 1;
 	border-color: var(--timeline-gold); color: var(--timeline-gold);
-	font: 400 clamp(20px, 3vw, 32px)/1 Georgia, serif;
+	font: 400 clamp(20px, 3vw, 32px)/1 "Times New Roman", serif;
+	font-variant-numeric: lining-nums tabular-nums;
 }
+.vt-major-marker > span{text-box: trim-both cap alphabetic;}
 .vt-major-title{font: 400 clamp(30px, 4.4vw, 60px)/1.02 Georgia, serif; color: var(--timeline-paper);}
 .vt-major-tagline, .vt-major-range, .vt-patch-date{color: var(--timeline-muted); font-size: 13px; line-height: 1.5; margin-top: 6px;}
 .vt-major-range{color: var(--timeline-gold);}
@@ -141,7 +143,8 @@
 	gap: clamp(10px, 1.4vw, 18px);
 }
 .timeline-root .phase-card:not(.is-chronicled, .is-lightrace) .phase-five-unit:only-child{
-	grid-column: 1 / -1; width: 100%;
+	grid-column: 1 / -1; justify-self: center;
+	width: min(100%, clamp(240px, 60%, 400px));
 }
 .timeline-root .phase-five-unit{
 	position: relative; isolation: isolate; overflow: hidden;
@@ -150,7 +153,7 @@
 	padding: 8px 4px; border: 1px solid var(--timeline-border); border-radius: 8px;
 	background: radial-gradient(ellipse at 50% 35%, #39405d, #171c30 80%);
 }
-.timeline-root .phase-card:only-child:not(.is-chronicled, .is-lightrace) .phase-five-unit{
+.timeline-root .phase-card:only-child:not(.is-chronicled, .is-lightrace) .phase-five-unit:not(:only-child){
 	max-width: 680px;
 }
 .timeline-root .phase-five-unit:hover{border-color: var(--timeline-gold);}
@@ -221,24 +224,41 @@
 .timeline-tools{
 	display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-top: 14px;
 }
-.timeline-tools .char-search{
-	position: relative; top: auto; height: auto; padding: 0; margin: 0;
-	justify-content: flex-start;
-}
-.timeline-tools .char-search-bar, .timeline-tools .char-search-bar:is(:hover, :focus-within){
+.timeline-version-picker summary{
 	width: 212px; border-radius: 6px; background: #151c30; transition: none;
 }
-.timeline-tools .char-search-input{opacity: 1;}
-.timeline-tools .char-search-results{left: 0; right: auto;}
 .timeline-version-picker{
-	display: grid; gap: 4px; color: var(--timeline-muted); font-size: 12px;
+	position: relative; display: grid; gap: 4px; color: var(--timeline-muted); font-size: 12px;
 }
-.timeline-version-picker select{
-	width: 212px; height: 40px; padding-inline: 8px; color-scheme: dark;
-	border: 1px solid var(--timeline-border); border-radius: 6px;
-	background: #151c30; color: var(--timeline-paper);
+.timeline-version-picker details{position: relative; z-index: 25;}
+.timeline-version-picker summary{
+	display: flex; align-items: center; justify-content: space-between; gap: 8px;
+	height: 40px; padding-inline: 11px;
+	border: 1px solid var(--glass-border); color: var(--text); font-size: 13px;
+	list-style: none; cursor: pointer;
 }
-.timeline-version-picker select:focus-visible{outline: 2px solid var(--timeline-gold); outline-offset: 2px;}
+.timeline-version-picker summary::-webkit-details-marker{display: none;}
+.timeline-version-picker summary::after{
+	content: ""; width: 7px; height: 7px; margin-right: 2px;
+	border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+	transform: translateY(-2px) rotate(45deg);
+}
+.timeline-version-picker details[open] summary::after{transform: translateY(2px) rotate(225deg);}
+.timeline-version-picker summary:is(:hover, :focus-visible), .timeline-version-picker details[open] summary{border-color: var(--glass-border-hover);}
+.timeline-version-picker summary:focus-visible{outline: 2px solid var(--timeline-gold); outline-offset: 2px;}
+.timeline-version-options{position: absolute; inset: 48px auto auto 0; width: 220px;}
+.timeline-version-options button{
+	width: 100%; min-height: 40px; text-align: left; background: none; border: 0; font: inherit;
+}
+.timeline-version-options button:is(:hover, :focus-visible){background-color: var(--glass-hover);}
+.timeline-version-options button:focus-visible{outline: 1px solid var(--timeline-gold); outline-offset: -1px;}
+.timeline-version-badge{
+	flex-shrink: 0; display: grid; place-items: center; width: 32px; height: 30px;
+	color: var(--timeline-gold); background: #252d42; border-radius: 5px;
+	font-size: 11px; font-weight: 650; font-variant-numeric: tabular-nums;
+}
+.timeline-version-option-title{font-size: 12px; line-height: 1.3; overflow-wrap: anywhere;}
+.timeline-version-option-label{font-size: 11px; color: var(--text-dim);}
 @media (max-width: 480px){
 	.timeline-intro{padding-block: 24px 15px;}
 	.timeline-title{font-size: clamp(46px, 10vw, 56px);}
