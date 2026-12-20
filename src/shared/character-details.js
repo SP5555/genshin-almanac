@@ -4,12 +4,12 @@ import { buildCharacterHeader } from "./glow.js";
 import { buildAppearanceRow } from "./appearance-row.js";
 import { createCoverView } from "./panel.js";
 
-function buildCharacterSummary(entries, preexisting) {
+function buildCharacterSummary(entries, preexisting, launchDate) {
 	let debut = entries.find(entry => entry.isRelease);
 	let latest = entries[entries.length - 1];
 	let first = debut || entries[0];
 	let stats = [
-		[preexisting || debut ? "Debut" : "First tracked", preexisting ? "Launch roster" : first ? `Version ${first.version}` : "—"],
+		[preexisting || debut ? "Debut" : "First tracked", preexisting ? "Launch roster" : first ? `Version ${first.version}` : "—", preexisting ? launchDate : first?.date],
 		["Latest appearance", latest ? `Version ${latest.version}` : "—", latest?.date],
 		["Appearances", String(entries.length)],
 	];
@@ -114,7 +114,7 @@ export function buildCharacterDetails({ name, history, rarity, notes, element: c
 	buildCharacterHeader(cover, name, rarity, notes, characterElement);
 	let overview = document.createElement("div");
 	overview.className = "character-overview";
-	overview.appendChild(buildCharacterSummary(entries, notes.preexisting));
+	overview.appendChild(buildCharacterSummary(entries, notes.preexisting, dateRange.first));
 	content.appendChild(overview);
 
 	if (notes.preexisting) {

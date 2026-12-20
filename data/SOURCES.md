@@ -15,14 +15,15 @@ session.
 | `assets/regions/*.jpg` | Fandom MediaWiki API | `pageimages` on the region's wiki page |
 | `assets/backgrounds/server-clocks.webp` | Fandom (direct file) | one-off, not a per-character pattern |
 | `assets/splash/*.webp` | Fandom MediaWiki API | `File:<Name>_Wish.png` — **not** `Card.png`/`Game.png`/`Full Wish.png`, see below |
-| `assets/artifacts/*.{png,webp}` | HoYoLAB game-record CDN, or Fandom item icons | `UI_RelicIcon_*` via genshin-db; `File:Item <Piece Name>.png` via MediaWiki |
+| `assets/artifacts/*.webp` | Fandom item icons | `File:Item <Piece Name>.png` via MediaWiki, served as 256×256 WebP |
 
 Artifact collection: `data/artifacts.json`
 uses [genshin-db](https://github.com/theBowja/genshin-db) set IDs, rarity,
 piece names, and release versions, cross-checked against Fandom's
 `Released in Version` categories (including public Luna labels). Piece
-images use the published CDN URLs from the source records, falling back to
-the named Wiki item icons when the CDN is missing the asset. The 7.3 sets
+images use the named Wiki item icons exclusively, with a 256×256 WebP canvas.
+Request a 256px thumbnail for larger originals. Wiki file titles may differ
+in capitalization from the catalog (e.g. `Maiden's Heart-Stricken Infatuation`). The 7.3 sets
 were confirmed from the official update notice and Wiki item icons while
 the structured catalog was still on 7.2. Versions and dates are joined from
 `versions.json`. Update the artifact collection alongside new versions.

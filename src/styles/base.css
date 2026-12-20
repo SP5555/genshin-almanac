@@ -389,6 +389,18 @@ body::-webkit-scrollbar{display: none;}
 .is-chronicled .phase-five-group, .is-lightrace .phase-five-group{flex-wrap: wrap; justify-content: center; max-width: 340px;}
 .phase-five-unit{display: flex; flex-direction: column; align-items: center; gap: 6px;}
 
+@media (prefers-reduced-motion: no-preference){
+	:is(.timeline-namecard, .calendar-day-card-art){transition: transform 0.5s ease;}
+	.phase-five-unit:is(:hover, :focus-visible) .timeline-namecard,
+	.calendar-day-card:is(:hover, :focus-visible) .calendar-day-card-art{transform: scale(1.08);}
+}
+
+/* New-release cards use the same rarity-colored glow on both timelines and Calendar. */
+:is(.phase-five-unit, .calendar-day-card).is-release{
+	box-shadow: 0 0 0 1px color-mix(in srgb, var(--card-rarity, var(--five)) 30%, transparent),
+		0 0 15px var(--card-glow, var(--five-glow));
+}
+
 /* corona behind a release portrait — doughnut mask in portrait-radius
    space (0 = center, 100 = crop): 95–100 AA ramp, 100–140 glow fade.
    Pulse is opacity only. 4-star wraps are .avatar-wrap-sm; the header's
@@ -407,15 +419,15 @@ body::-webkit-scrollbar{display: none;}
 		transparent var(--halo-in, 67.8571%),
 		#fff var(--halo-full, 71.4286%),
 		transparent 100%);
-	opacity: var(--halo-opacity-max, 0.8);
+	opacity: var(--halo-opacity-max, 0.6);
 	animation: release-halo var(--halo-dur, 5.5s) ease-in-out infinite;
 }
 .avatar-wrap-sm.is-release::before, .avatar-wrap.is-four::before{
 	background: var(--four);
 }
 @keyframes release-halo{
-	0%, 100% { opacity: var(--halo-opacity-min, 0.2); }
-	50% { opacity: var(--halo-opacity-max, 0.8); }
+	0%, 100% { opacity: var(--halo-opacity-min, 0.15); }
+	50% { opacity: var(--halo-opacity-max, 0.6); }
 }
 @media (prefers-reduced-motion: reduce){
 	.avatar-wrap.is-release::before{animation: none;}
@@ -428,14 +440,14 @@ body::-webkit-scrollbar{display: none;}
 	transition: filter 0.25s, box-shadow 0.25s;}
 .phase-face-lg.is-release{
 	filter: none;
-	box-shadow: 0 0 0 var(--five-ring-w, 3px) var(--five),
+	box-shadow: 0 0 0 var(--five-ring-w, 2.5px) var(--five),
 		0 0 var(--five-inner-blur, 6px) var(--five-inner-spread, 2px) var(--five-glow),
-		0 0 var(--five-outer-blur, 12px) var(--five-outer-spread, 6px) var(--five-glow);
+		0 0 var(--five-outer-blur, 12px) var(--five-outer-spread, 4px) var(--five-glow);
 }
 .phase-face-lg.is-release.rarity-four{
-	box-shadow: 0 0 0 var(--four-ring-w, 2px) var(--four),
+	box-shadow: 0 0 0 var(--four-ring-w, 1.75px) var(--four),
 		0 0 var(--four-inner-blur, 4px) var(--four-inner-spread, 1px) var(--four-glow),
-		0 0 var(--four-outer-blur, 8px) var(--four-outer-spread, 4px) var(--four-glow);
+		0 0 var(--four-outer-blur, 8px) var(--four-outer-spread, 3px) var(--four-glow);
 }
 .phase-five-text{display: flex; flex-direction: column; align-items: center; gap: 4px;}
 .phase-five-text .char-name{font-size: 14px; font-weight: bold; color: var(--text-dim); text-align: center;
@@ -471,9 +483,9 @@ body::-webkit-scrollbar{display: none;}
 	filter: grayscale(28%) brightness(0.9); transition: filter 0.25s, box-shadow 0.25s;}
 .char-face-sm.is-release{
 	filter: none;
-	box-shadow: 0 0 0 var(--four-ring-w, 2px) var(--four),
+	box-shadow: 0 0 0 var(--four-ring-w, 1.75px) var(--four),
 		0 0 var(--four-inner-blur, 4px) var(--four-inner-spread, 1px) var(--four-glow),
-		0 0 var(--four-outer-blur, 8px) var(--four-outer-spread, 4px) var(--four-glow);
+		0 0 var(--four-outer-blur, 8px) var(--four-outer-spread, 3px) var(--four-glow);
 }
 .phase-four-unit .char-name{font-size: 12px; color: var(--text-dim); opacity: 0.6; white-space: nowrap;
 	transition: opacity 0.25s, color 0.25s;}
@@ -585,6 +597,13 @@ html.panel-open, body.panel-open{overflow: hidden; overscroll-behavior: none;}
 	display: flex; align-items: center; justify-content: center;
 	transition: background-color 0.2s;
 }
+.detail-panel-close{display: grid; place-items: center; padding: 0;}
+.detail-panel-close::before, .detail-panel-close::after{
+	content: ""; grid-area: 1 / 1; width: 14px; height: 2px;
+	border-radius: 1px; background: currentColor;
+}
+.detail-panel-close::before{transform: rotate(45deg);}
+.detail-panel-close::after{transform: rotate(-45deg);}
 .detail-panel-close:hover, .detail-panel-back:hover{background-color: var(--glass-hover);}
 /* Author-origin `display:flex` above would otherwise beat the UA
    stylesheet's `[hidden]{display:none}` regardless of specificity (same

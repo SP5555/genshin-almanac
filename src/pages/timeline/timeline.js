@@ -62,7 +62,7 @@ function buildNode(banner) {
 	let fiveUnits = [];
 	for (let { name: character, rateDown, preexisting, isRelease, rerun } of five) {
 		let unit = document.createElement("div");
-		unit.className = "phase-five-unit char-trigger";
+		unit.className = "phase-five-unit char-trigger" + (isRelease ? " is-release" : "");
 		unit.tabIndex = 0;
 		unit.setAttribute("role", "button");
 		unit.setAttribute("aria-label", `View ${character}'s appearance history`);

@@ -9,12 +9,12 @@ export const GLOW_CONFIG = {
 		full: 100,
 		fadeOut: 140,
 		durationS: 5.5,
-		opacityMin: 0.2,
-		opacityMax: 0.8
+		opacityMin: 0.15,
+		opacityMax: 0.6
 	},
 	bloom: {
-		five: { ringWidth: 3, innerBlur: 6, innerSpread: 3, outerBlur: 12, outerSpread: 6 },
-		four: { ringWidth: 2, innerBlur: 4, innerSpread: 2, outerBlur: 8, outerSpread: 4 }
+		five: { ringWidth: 2.5, innerBlur: 6, innerSpread: 2, outerBlur: 12, outerSpread: 4 },
+		four: { ringWidth: 1.75, innerBlur: 4, innerSpread: 1, outerBlur: 8, outerSpread: 3 }
 	}
 };
 

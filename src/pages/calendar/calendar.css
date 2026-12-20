@@ -351,16 +351,14 @@
    the panel stack (see pushPanelView in calendar.js). */
 .calendar-day-card.is-five{--card-rarity: var(--five); --card-glow: var(--five-glow);}
 .calendar-day-card.is-four{--card-rarity: var(--four); --card-glow: var(--four-glow); min-height: 60px; padding: 8px; gap: 8px;}
-.calendar-day-card.is-release{border-color: color-mix(in srgb, var(--card-rarity) 70%, transparent);}
+.calendar-day-card.is-release{border-color: var(--card-rarity);}
 .calendar-day-card:hover, .calendar-day-card:focus-visible{border-color: var(--card-rarity); box-shadow: 0 4px 20px -4px var(--card-glow);}
 .calendar-day-card:focus-visible{outline: 2px solid var(--card-rarity); outline-offset: 2px;}
 .calendar-day-card-art{
 	position: absolute; inset: 0;
 	background-size: cover; background-position: center;
-	transform: scale(1); transition: transform 0.5s ease;
 	will-change: transform;
 }
-.calendar-day-card:hover .calendar-day-card-art, .calendar-day-card:focus-visible .calendar-day-card-art{transform: scale(1.08);}
 .calendar-day-card-scrim{
 	position: absolute; inset: 0;
 	background: linear-gradient(to right, rgba(13,13,20,0.92) 40%, rgba(13,13,20,0.25));
