@@ -50,6 +50,9 @@ plain HTML, CSS, and JavaScript with no build step.
 For browser checks, add `?fakeDate=2026-11-25T12:00:00` to a local page URL.
 This previews the site at that time while the clocks keep ticking.
 
+GitHub Actions runs the regression tests and data validation on pushes to
+`main` and pull requests targeting it. See the [workflow](.github/workflows/ci.yml).
+
 ---
 
 *Genshin Impact content and materials are trademarks and copyrights of

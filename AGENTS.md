@@ -118,7 +118,8 @@ the no-guessing rule live in `SOURCES.md` and the add-version skill.
 checks in `scripts/checks/` — not a directory scan. Face and namecard
 `<img>`s have no `onerror` fallback, so missing files fail silently in
 the UI; the checker is what catches them. Splash is allowed to be
-missing (landing shows a note). Not wired into CI.
+missing (landing shows a note). GitHub Actions runs tests and data validation
+on pushes and pull requests targeting `main`.
 
 ## Testing date/time-sensitive UI
 
