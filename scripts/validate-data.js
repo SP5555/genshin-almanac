@@ -5,6 +5,7 @@
 const { readJSON, assetPath, slug, buildCanonicalData } = require("./checks/util");
 
 const checkVersions = require("./checks/versions");
+const checkBannerHistory = require("./checks/banner-history");
 
 const checks = [
 	require("./checks/characters"),
@@ -34,4 +35,10 @@ let ctx = { data, characters, phaseOverrides, majors, artifacts, canonicalNames,
 let problems = checks.flatMap(check => check(ctx));
 if (problems.length) reportProblems(problems);
 
-console.log(`All good — ${canonicalNames.size} characters and ${artifacts.length} artifact sets cross-checked against version data and artwork.`);
+checkBannerHistory(ctx).then(historyProblems => {
+	if (historyProblems.length) reportProblems(historyProblems);
+	console.log(`All good — ${canonicalNames.size} characters and ${artifacts.length} artifact sets cross-checked against version data and artwork.`);
+}).catch(error => {
+	console.error(error);
+	process.exitCode = 1;
+});

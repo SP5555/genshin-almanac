@@ -63,8 +63,8 @@ let lines = [
 	"Next update  (Server Clocks card)",
 	next
 		? [
-			`  live version    ${next.liveEntry.version}`,
-			`  newest row       ${next.lastEntry.version}`,
+			`  live version    ${next.liveEntry?.version || "—"}`,
+			`  next recorded   ${next.nextEntry?.version || "—"}`,
 			`  badge           ${next.isUpcoming ? "Confirmed" : next.isOverdue ? "Overdue" : "Estimated"}`,
 			`  target          ${iso(next.targetMs)}`
 		].join("\n")

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import checkVersions from "../checks/versions.js";
 import checkPhaseOverrides from "../checks/phase-overrides.js";
+import checkBannerHistory from "../checks/banner-history.js";
 
 function version(overrides = {}) {
 	return {
@@ -58,4 +59,15 @@ test("phase overrides require an existing phase and correctly typed values", () 
 		phaseOverrides: { "1.0-1": { date: "2020-02-29", filler: true } },
 		validPhaseKeys,
 	}), []);
+});
+
+test("banner history validation rejects overlapping phases and inconsistent rosters", async () => {
+	const data = [
+		version({ banner: [{ "5": ["Venti"], "4": [] }, { "5": [], "4": ["Venti"] }] }),
+		version({ version: "1.1", date: "2020-11-11", chronicled: { phase: 1, theme: "Mondstadt", "5": ["Klee"], "4": [] } }),
+	];
+	const problems = (await checkBannerHistory({ data, characters: {}, phaseOverrides: { "1.0-2": { date: "2020-09-28" } } })).join("\n");
+	assert.match(problems, /phase date .* out of chronological order/);
+	assert.match(problems, /Venti: conflicting rarities/);
+	assert.match(problems, /Klee: .* precedes the character's debut/);
 });

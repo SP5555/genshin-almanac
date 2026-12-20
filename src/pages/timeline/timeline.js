@@ -3,13 +3,17 @@ import { faceImg, formatDate, onDelegatedActivate, namecardPath } from "../../sh
 import { previewNow, liveBannerState } from "../../shared/dates.js";
 import { buildCharacterDetails } from "../../shared/character-details.js";
 import { loadJSON } from "../../shared/data.js";
-import { createDetailDialog, initPanelGrabberDrag } from "../../shared/panel.js";
+import { createDetailDialog } from "../../shared/panel.js";
 import { initCharSearch, initSearch, searchStrip } from "../../shared/search.js";
 import { unpackCharacters, titlesFromVersions } from "../../shared/characters.js";
 import { buildBannerHistory } from "../../shared/banner-history.js";
 import { smoothScrollToEl } from "../../shared/scroll.js";
 
-const detailDialog = createDetailDialog(document.getElementById("detailPanel"), document.getElementById("detailPanelBackdrop"));
+const isArtifactView = new URLSearchParams(location.search).get("view") === "artifacts";
+const detailDialog = createDetailDialog(document.getElementById("detailPanel"), document.getElementById("detailPanelBackdrop"), {
+	onRequestClose: isArtifactView ? closeArtifactPanel : requestClosePanel,
+	closeLabel: isArtifactView ? "Close artifact details" : "Close character details",
+});
 
 var characterIndex = {};
 var characterNotes = {};
@@ -199,9 +203,13 @@ function closeCharPanel() {
 }
 
 function requestClosePanel() {
-	if (!document.getElementById("detailPanel").classList.contains("is-open")) return;
 	closeCharPanel();
 	setQueryParam("char", null);
+}
+
+function closeArtifactPanel() {
+	detailDialog.hide();
+	setQueryParam("artifact", null);
 }
 
 function onTimelinePopState() {
@@ -236,14 +244,6 @@ function applyUrlState() {
 
 function initCharPanel() {
 	onDelegatedActivate(document.getElementById("timelineRoot"), ".char-trigger", trigger => openCharPanel(trigger.dataset.character, "ui", trigger));
-	document.querySelectorAll(".timeline-detail-panel .detail-panel-close").forEach(button => {
-		button.addEventListener("click", requestClosePanel);
-	});
-	document.getElementById("detailPanelBackdrop").addEventListener("click", requestClosePanel);
-	document.addEventListener("keydown", e => {
-		if (e.key === "Escape") requestClosePanel();
-	});
-	initPanelGrabberDrag(requestClosePanel);
 	window.addEventListener("popstate", onTimelinePopState);
 }
 
@@ -610,7 +610,7 @@ function initRegionBackground() {
 }
 
 export async function bootstrap() {
-	if (new URLSearchParams(location.search).get("view") === "artifacts") {
+	if (isArtifactView) {
 		await bootstrapArtifacts();
 		return;
 	}
@@ -663,11 +663,6 @@ async function bootstrapArtifacts() {
 	searchInput.placeholder = "Search sets or pieces…";
 	searchInput.setAttribute("aria-label", "Search artifact sets or pieces");
 	const root = document.getElementById("timelineRoot");
-	const panel = document.getElementById("detailPanel");
-	const close = () => {
-		detailDialog.hide();
-		setQueryParam("artifact", null);
-	};
 	function open(set) {
 		const version = data.find(entry => entry.version === set.version);
 		detailDialog.setView(buildArtifactDetails(set, version), set.name);
@@ -688,13 +683,6 @@ async function bootstrapArtifacts() {
 			return image;
 		},
 	});
-	for (const button of panel.querySelectorAll(".detail-panel-close")) {
-		button.setAttribute("aria-label", "Close artifact details");
-		button.addEventListener("click", close);
-	}
-	document.getElementById("detailPanelBackdrop").addEventListener("click", close);
-	document.addEventListener("keydown", event => { if (event.key === "Escape") close(); });
-	initPanelGrabberDrag(close);
 	initVersionPicker(data);
 	const groups = groupByMajor(data);
 	const blocks = groups.map(group => buildVersionBlock(group, entry =>

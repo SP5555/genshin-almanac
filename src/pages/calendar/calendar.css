@@ -517,5 +517,3 @@
 	text-underline-offset: 3px;
 }
 .calendar-panel-date-link:focus-visible{outline: 2px solid #f6d798; outline-offset: 3px;}
-#charSearch[hidden]{display: none;}
-.calendar-detail-panel .detail-panel-mobile-bar .detail-panel-close{grid-column: 3; justify-self: end;}

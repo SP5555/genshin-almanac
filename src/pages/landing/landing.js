@@ -1,11 +1,10 @@
 import "../../shared/chrome.js";
 import { formatDate, joinNames, splashPath } from "../../shared/dom.js";
-import { countAppearancesThrough, previewNow, liveBannerState, versionLaunchInstant } from "../../shared/dates.js";
+import { previewNow, liveBannerState, versionLaunchInstant } from "../../shared/dates.js";
 import { unpackCharacters } from "../../shared/characters.js";
-import { listedNames } from "../../shared/roster.js";
 import { swapWithFade } from "../../shared/panel.js";
 import { loadJSON } from "../../shared/data.js";
-import { versionBanners } from "../../shared/banner-history.js";
+import { buildBannerHistory } from "../../shared/banner-history.js";
 import { serverResets } from "../../shared/server-resets.js";
 import { buildElementEffects } from "../../shared/element-effects.js";
 
@@ -84,9 +83,7 @@ function attachSplashArt(img, wrap, character, nameId) {
 	};
 }
 
-function buildSpotlightFiveCard(character, data, versionIdx, phaseIdx, notes, elements) {
-	let charNotes = notes[character] || {};
-	let count = countAppearancesThrough(data, versionIdx, phaseIdx, character);
+function buildSpotlightFiveCard({ name: character, preexisting, isRelease, rerun, rateDown }, elements) {
 	let element = elements[character];
 	let colors = ELEMENT_COLORS[element];
 
@@ -127,13 +124,13 @@ function buildSpotlightFiveCard(character, data, versionIdx, phaseIdx, notes, el
 
 	let tags = document.createElement("div");
 	tags.className = "spotlight-fivecard-tags";
-	if (!charNotes.preexisting) {
+	if (!preexisting) {
 		let tag = document.createElement("span");
-		tag.className = "rerun-tag" + (count === 1 ? " is-first" : "");
-		tag.textContent = count === 1 ? "Release" : `Rerun ${count - 1}`;
+		tag.className = "rerun-tag" + (isRelease ? " is-first" : "");
+		tag.textContent = isRelease ? "Release" : `Rerun ${rerun}`;
 		tags.appendChild(tag);
 	}
-	if (charNotes.rateDown) {
+	if (rateDown) {
 		let poolTag = document.createElement("span");
 		poolTag.className = "rate-down-tag";
 		poolTag.textContent = "Rate-down";
@@ -288,9 +285,7 @@ function attachSpringDrag(handleEl, targetEl, options = {}) {
 	ignoreClickIfDragged(handleEl);
 }
 
-function buildSpotlightFourCard(character, data, versionIdx, phaseIdx, notes, elements) {
-	let charNotes = notes[character] || {};
-	let count = countAppearancesThrough(data, versionIdx, phaseIdx, character);
+function buildSpotlightFourCard({ name: character, preexisting, isRelease, rerun }, elements) {
 	let element = elements[character];
 	let colors = ELEMENT_COLORS[element];
 
@@ -323,10 +318,10 @@ function buildSpotlightFourCard(character, data, versionIdx, phaseIdx, notes, el
 	imgWrap.appendChild(dragLayer);
 	card.appendChild(imgWrap);
 	attachSpringDrag(card, dragLayer);
-	if (!charNotes.preexisting) {
+	if (!preexisting) {
 		let tag = document.createElement("span");
-		tag.className = "rerun-tag" + (count === 1 ? " is-first" : "");
-		tag.textContent = count === 1 ? "Release" : `Rerun ${count - 1}`;
+		tag.className = "rerun-tag" + (isRelease ? " is-first" : "");
+		tag.textContent = isRelease ? "Release" : `Rerun ${rerun}`;
 		label.appendChild(tag);
 	}
 	card.appendChild(label);
@@ -349,28 +344,10 @@ function formatMonthDayYear(dateStr) {
 // Chronicled banners are deliberately not scanned here — by definition
 // they only ever bring back characters from an already-released region,
 // so they can never contain a genuine debut.
-function getDebuts(data, versionIdx, notes) {
-	let phases = data[versionIdx].banner;
-	let seen = new Set();
-	let fiveDebuts = [];
-	let fourDebuts = [];
-	for (let rarity of ["5", "4"]) {
-		let bucket = rarity === "5" ? fiveDebuts : fourDebuts;
-		for (let phase of phases) {
-			for (let name of listedNames(phase[rarity])) {
-				if (seen.has(name)) continue;
-				seen.add(name);
-				// preexisting characters (the 1.0 launch roster) technically have a
-				// "first tracked appearance" too, but it isn't a real debut — same
-				// distinction the Release/Rerun tags already make.
-				if ((notes[name] || {}).preexisting) continue;
-				if (countAppearancesThrough(data, versionIdx, phases.length - 1, name) === 1) {
-					bucket.push(name);
-				}
-			}
-		}
-	}
-	return [...fiveDebuts, ...fourDebuts];
+function getDebuts(banners) {
+	let regular = banners.filter(banner => !banner.variant);
+	return [...regular.flatMap(banner => banner.five), ...regular.flatMap(banner => banner.four)]
+		.filter(appearance => appearance.isRelease).map(appearance => appearance.name);
 }
 
 // versions.json only has ~52 launch dates spread across 365 possible days, so a
@@ -379,7 +356,7 @@ function getDebuts(data, versionIdx, notes) {
 // past and future — falling back to a real "on this day" card on the rare
 // day one lands exactly (e.g. 1.0 and 3.1 both launched on Sep 28, in
 // different years).
-function getAnniversaryCards(data, versionMeta, notes, now) {
+function getAnniversaryCards(data, versionMeta, bannersByVersion, now) {
 	let year = now.getFullYear();
 	// Normalized to local midnight — thisCycle is always midnight too, so
 	// diffing against the raw now() (with its time-of-day) would round the
@@ -431,7 +408,7 @@ function getAnniversaryCards(data, versionMeta, notes, now) {
 	// pure reruns of existing characters, so forcing this clause in every
 	// card would mean either an empty "introducing" or a misleading one.
 	let debutClause = entry => {
-		let debuts = getDebuts(data, data.indexOf(entry), notes);
+		let debuts = getDebuts(bannersByVersion.get(entry.version));
 		return debuts.length ? `, introducing ${joinNames(debuts)}` : "";
 	};
 
@@ -573,33 +550,26 @@ function buildTriviaTicker(cards) {
 	return wrap;
 }
 
-function buildSpotlight(data, versionIdx, phaseIdx, notes, elements) {
-	let entry = data[versionIdx];
-	let phase = entry.banner[phaseIdx];
+function buildSpotlight(banner, elements) {
 	let frag = document.createDocumentFragment();
 
-	let isRelease = character => {
-		let charNotes = notes[character] || {};
-		return !charNotes.preexisting && countAppearancesThrough(data, versionIdx, phaseIdx, character) === 1;
-	};
 	// A debut character leads the banner. Stable sort means two reruns (or
 	// two debuts) keep versions.json's original order — this only ever reorders
 	// when exactly one side is a genuine release.
-	let fiveStars = [...listedNames(phase["5"])].sort((a, b) => Number(isRelease(b)) - Number(isRelease(a)));
+	let fiveStars = [...banner.five].sort((a, b) => Number(b.isRelease) - Number(a.isRelease));
 
 	let fiveRow = document.createElement("div");
 	fiveRow.className = "spotlight-fivecards";
-	fiveStars.forEach(character => {
-		fiveRow.appendChild(buildSpotlightFiveCard(character, data, versionIdx, phaseIdx, notes, elements));
+	fiveStars.forEach(appearance => {
+		fiveRow.appendChild(buildSpotlightFiveCard(appearance, elements));
 	});
 	frag.appendChild(fiveRow);
 
-	let fours = listedNames(phase["4"]);
-	if (fours && fours.length > 0) {
+	if (banner.four.length > 0) {
 		let fourRow = document.createElement("div");
 		fourRow.className = "spotlight-fourcards";
-		fours.forEach(character => {
-			fourRow.appendChild(buildSpotlightFourCard(character, data, versionIdx, phaseIdx, notes, elements));
+		banner.four.forEach(appearance => {
+			fourRow.appendChild(buildSpotlightFourCard(appearance, elements));
 		});
 		frag.appendChild(fourRow);
 	}
@@ -617,14 +587,13 @@ function showNextReset() {
 	document.getElementById("landingNextReset").textContent = `Next reset · ${joinNames(next.map(reset => reset.server.name))} · ${time}`;
 }
 
-function initSpotlight(data, characters, overrides, versionMeta, now) {
-	let { notes, elements } = unpackCharacters(characters);
+function initSpotlight(data, elements, bannersByVersion, versionMeta, now) {
 	let live = liveBannerState(data, now.getTime());
-	let phases = data.flatMap((entry, versionIdx) => {
+	let phases = data.flatMap(entry => {
 		if (now.getTime() < versionLaunchInstant(entry.date)) return [];
-		return versionBanners(entry, overrides)
+		return bannersByVersion.get(entry.version)
 			.filter(banner => !banner.variant && (entry !== live.entry || banner.phaseIndex <= live.phaseIdx))
-			.map(banner => ({ ...banner, entry, versionIdx }));
+			.map(banner => ({ ...banner, entry }));
 	}).sort((a, b) => a.date.localeCompare(b.date));
 	let current = phases.findIndex(phase => phase.entry === live.entry && phase.phaseIndex === live.phaseIdx);
 	let input = document.getElementById("landingDate");
@@ -634,7 +603,7 @@ function initSpotlight(data, characters, overrides, versionMeta, now) {
 	let today = localDate(now);
 	let allowTravel = current >= 0;
 	if (!allowTravel) {
-		phases = [{ ...versionBanners(data[0], overrides)[0], entry: data[0], versionIdx: 0 }];
+		phases = [{ ...bannersByVersion.get(data[0].version)[0], entry: data[0] }];
 		current = 0;
 	}
 	let selected = current;
@@ -647,7 +616,7 @@ function initSpotlight(data, characters, overrides, versionMeta, now) {
 	function show(index, date, historical) {
 		selected = index;
 		let phase = phases[index];
-		let { entry, phaseIndex, versionIdx } = phase;
+		let { entry } = phase;
 		let isLive = !historical && live.isLive;
 		let stale = !historical && live.stale;
 		let label = document.getElementById("spotlightLabel");
@@ -664,7 +633,7 @@ function initSpotlight(data, characters, overrides, versionMeta, now) {
 			`timeline.html?${new URLSearchParams({ v: entry.version, phase: phase.phaseLabel })}`;
 		document.getElementById("spotlightCalendar").href = `calendar.html?date=${date}`;
 		document.getElementById("spotlightLinks").hidden = false;
-		document.getElementById("spotlightCard").replaceChildren(buildSpotlight(data, versionIdx, phaseIndex, notes, elements));
+		document.getElementById("spotlightCard").replaceChildren(buildSpotlight(phase, elements));
 
 		let art = versionMeta[entry.version.split(".")[0]]?.bgImage;
 		if (art) {
@@ -715,9 +684,11 @@ export async function bootstrap() {
 		]);
 		if (!data.length) throw new Error("No banner history");
 		let now = previewNow();
-		initSpotlight(data, characters, overrides, versionMeta, now);
+		let { notes, elements } = unpackCharacters(characters);
+		let { byVersion } = buildBannerHistory(data, notes, overrides);
+		initSpotlight(data, elements, byVersion, versionMeta, now);
 		let triviaCards = shuffle([
-			...getAnniversaryCards(data, versionMeta, unpackCharacters(characters).notes, now),
+			...getAnniversaryCards(data, versionMeta, byVersion, now),
 			...sampleTrivia(await trivia, 3).map(text => ({ text })),
 		]);
 		let ticker = document.getElementById("triviaTicker");

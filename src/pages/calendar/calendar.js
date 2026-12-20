@@ -1,7 +1,7 @@
 import "../../shared/chrome.js";
 import { faceImg, joinNames, onDelegatedActivate, namecardPath } from "../../shared/dom.js";
 import { previewNow } from "../../shared/dates.js";
-import { swapWithFade, createDetailDialog, initPanelGrabberDrag } from "../../shared/panel.js";
+import { swapWithFade, createDetailDialog } from "../../shared/panel.js";
 import { buildCharacterDetails } from "../../shared/character-details.js";
 import { loadJSON } from "../../shared/data.js";
 import { initCharSearch } from "../../shared/search.js";
@@ -413,6 +413,7 @@ function buildBigDayCell(year, month, day, today) {
 let currentYear;
 let currentMonth;
 let viewMode = "year";
+const agendaViewport = matchMedia("(max-width: 768px)");
 const yearPicker = document.getElementById("calendarYearPicker");
 const monthStrip = document.getElementById("calendarMonthStrip");
 const toolbar = document.querySelector(".calendar-toolbar");
@@ -715,12 +716,14 @@ function appearanceTag(entry, isDebut = entry.isRelease) {
 let panelStack = [];
 let dayScrollArea = null;
 let cancelPanelSwap;
-const detailDialog = createDetailDialog(document.getElementById("detailPanel"), document.getElementById("detailPanelBackdrop"));
+const detailDialog = createDetailDialog(document.getElementById("detailPanel"), document.getElementById("detailPanelBackdrop"), {
+	onRequestClose: closeDayPanel, onBack: popPanelView, backLabel: "Back to day",
+});
 
 function renderPanelTop() {
 	let top = panelStack[panelStack.length - 1];
 	if (!top) return;
-	document.querySelectorAll(".detail-panel-back").forEach(btn => { btn.hidden = panelStack.length <= 1; });
+	detailDialog.setBackAvailable(panelStack.length > 1);
 	if (top.type === "day") {
 		let { element, dateText, body } = buildDayView(top.isoDate);
 		dayScrollArea = body;
@@ -916,13 +919,12 @@ function closeDayPanel() {
 function updateDateTabStop(cell) {
 	let grid = document.getElementById("calendarMonthGrid");
 	let previous = grid.querySelector('[tabindex="0"].calendar-day-cell');
-	if (!cell) {
-		cell = grid.querySelector(".calendar-day-cell.is-today")
-			|| [...grid.querySelectorAll(".calendar-day-cell.is-clickable")].find(node => node.getClientRects().length);
+	if (!cell?.getClientRects().length) {
+		let visible = [...grid.querySelectorAll(".calendar-day-cell.is-clickable")].filter(node => node.getClientRects().length);
+		cell = visible.find(node => node.classList.contains("is-today")) || visible[0];
 	}
-	if (!cell) return;
 	if (previous) previous.tabIndex = -1;
-	cell.tabIndex = 0;
+	if (cell) cell.tabIndex = 0;
 }
 
 function moveDateFocus(event) {
@@ -932,7 +934,7 @@ function moveDateFocus(event) {
 	event.preventDefault();
 	let visible = [...event.currentTarget.querySelectorAll(".calendar-day-cell.is-clickable")]
 		.filter(node => node.getClientRects().length);
-	let isAgenda = viewMode === "month" && matchMedia("(max-width: 768px)").matches;
+	let isAgenda = viewMode === "month" && agendaViewport.matches;
 	let target = visible[visible.indexOf(cell) + (isAgenda ? Math.sign(shift) : shift)];
 	if (target) {
 		updateDateTabStop(target);
@@ -942,27 +944,20 @@ function moveDateFocus(event) {
 
 function initDayPanel() {
 	let grid = document.getElementById("calendarMonthGrid");
+	agendaViewport.addEventListener("change", () => {
+		if (viewMode !== "month") return;
+		let current = grid.querySelector('.calendar-day-cell[tabindex="0"]');
+		if (!current?.getClientRects().length) updateDateTabStop();
+	});
 	grid.addEventListener("keydown", moveDateFocus);
 	grid.addEventListener("focusin", event => {
 		if (event.target.matches(".calendar-day-cell.is-clickable")) updateDateTabStop(event.target);
 	});
 	onDelegatedActivate(grid, ".calendar-day-cell.is-clickable", cell => openDayPanel(cell.dataset.date, cell));
-	document.querySelectorAll(".calendar-detail-panel .detail-panel-close").forEach(button => {
-		button.addEventListener("click", closeDayPanel);
-	});
-	document.getElementById("detailPanelBackdrop").addEventListener("click", closeDayPanel);
-	document.querySelectorAll(".detail-panel-back").forEach(btn => btn.addEventListener("click", popPanelView));
-	document.addEventListener("keydown", e => {
-		if (e.key === "Escape") closeDayPanel();
-	});
 
 	onDelegatedActivate(detailDialog.slot, ".calendar-day-card, .calendar-birthday-chip, .char-trigger",
 		trigger => pushPanelView({ type: "character", name: trigger.dataset.character }));
 
-	// A qualifying swipe is always a full close, same as tapping the
-	// backdrop — never a stack pop. The mobile-bar's own Back button is the
-	// explicit "go back one level" affordance instead.
-	initPanelGrabberDrag(closeDayPanel);
 }
 initDayPanel();
 

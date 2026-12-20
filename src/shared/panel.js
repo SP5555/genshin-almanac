@@ -76,11 +76,8 @@ export function swapWithFade(container, fadeEls, renderFn, { fadeMs = 200, resiz
  * backdrop tap, never a partial action, on both Timeline's single-level
  * panel and Calendar's panel stack. A non-qualifying release just lets the
  * existing CSS transition snap back into place.
- * @param {() => void} onDismiss
  */
-export function initPanelGrabberDrag(onDismiss) {
-	let grabber = document.getElementById("detailPanelGrabber");
-	let panel = document.getElementById("detailPanel");
+function initPanelGrabberDrag(panel, grabber, onDismiss) {
 	let dragging = false;
 	let startY = 0;
 	let dragDistance = 0;
@@ -109,11 +106,34 @@ export function initPanelGrabberDrag(onDismiss) {
 	grabber.addEventListener("pointercancel", endGrabberDrag);
 }
 
-export function createDetailDialog(panel, backdrop) {
+export function createDetailDialog(panel, backdrop, { onRequestClose, onBack, closeLabel = "Close details", backLabel = "Back" }) {
+	const backButton = onBack ? `<button class="detail-panel-back" type="button" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span></span></button>` : "";
+	const closeButton = '<button type="button" class="detail-panel-close"></button>';
+	panel.innerHTML = `
+		<div class="detail-panel-mobile-bar">${backButton}<div class="detail-panel-grabber" id="detailPanelGrabber" aria-hidden="true"></div>${closeButton}</div>
+		<div class="detail-panel-topbar">${backButton}${closeButton}</div>
+		<div class="detail-panel-view" data-dialog-view></div>`;
 	const slot = panel.querySelector("[data-dialog-view]");
+	const backButtons = [...panel.querySelectorAll(".detail-panel-back")];
 	let opener;
 	let background = [];
 	let open = false;
+	function requestClose() {
+		if (open) onRequestClose();
+	}
+	for (const button of panel.querySelectorAll(".detail-panel-close")) {
+		button.setAttribute("aria-label", closeLabel);
+		button.addEventListener("click", requestClose);
+	}
+	for (const button of backButtons) {
+		button.querySelector("span").textContent = backLabel;
+		button.addEventListener("click", onBack);
+	}
+	backdrop.addEventListener("click", requestClose);
+	document.addEventListener("keydown", event => {
+		if (event.key === "Escape") requestClose();
+	});
+	initPanelGrabberDrag(panel, panel.querySelector(".detail-panel-grabber"), requestClose);
 
 	panel.addEventListener("keydown", event => {
 		if (event.key !== "Tab") return;
@@ -134,6 +154,9 @@ export function createDetailDialog(panel, backdrop) {
 
 	return {
 		slot,
+		setBackAvailable(available) {
+			backButtons.forEach(button => { button.hidden = !available; });
+		},
 		setView(element, label) {
 			slot.replaceChildren(element);
 			panel.setAttribute("aria-label", label);

@@ -22,8 +22,8 @@ Previous and Next move between phase starts. Back to today restores the
 live spotlight. Timeline and Calendar links carry the exact phase and
 selected date respectively. The next server reset always reflects now.
 
-Release/rerun badges use `countAppearancesThrough()` (scan up to this
-phase) rather than Timeline's full index. Region background comes from
+Release/rerun badges use the shared banner history, including appearances
+in recorded special Wishes. Region background comes from
 `majors.json` for the current major, not a hardcoded image.
 Preexisting 1.0-roster characters get no Release/Rerun tag — their real
 debut isn't a tracked banner.

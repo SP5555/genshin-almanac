@@ -93,12 +93,17 @@ fill stays on `<body>` (`AGENTS.md` gotcha #2). The photo lives in
 
 ## Search
 
-Sticky pill expands via `width`, not `clip-path`. Whitespace-insensitive.
+The visible search field sits below the intro on Timeline and Calendar.
+Whitespace-insensitive.
 Matching lives in `src/shared/search.js` because Timeline and Calendar
 each build their own name→entries index. `characters.json` `aliases` is
 canonical name → aliases. Four match tiers (name starts / contains, then
 alias starts / contains) so a real name always outranks an alias. The
 subtitle only shows aliases that matched the query.
+
+Artifact sets form a separate collection in the same timeline shell.
+Their source data is `data/artifacts.json`; set and piece names share the
+search matching logic, and asset sourcing is documented in `data/SOURCES.md`.
 
 ## Release-glow
 

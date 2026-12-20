@@ -271,6 +271,7 @@ body::-webkit-scrollbar{display: none;}
 	display: flex; justify-content: flex-start;
 	width: fit-content; max-width: 100%;
 }
+.char-search[hidden]{display: none;}
 .char-search-bar{
 	display: flex; align-items: center; gap: 8px;
 	width: 212px; max-width: 100%; height: 40px; padding: 0 11px;
@@ -790,6 +791,7 @@ html.panel-open, body.panel-open{overflow: hidden; overscroll-behavior: none;}
 		padding: 14px 14px 0;
 	}
 	.detail-panel-mobile-bar .detail-panel-back{grid-column: 1; justify-self: start;}
+	.detail-panel-mobile-bar .detail-panel-close{grid-column: 3; justify-self: end;}
 	.detail-panel-grabber{
 		grid-column: 2;
 		display: flex; align-items: center; justify-content: center; flex-shrink: 0;

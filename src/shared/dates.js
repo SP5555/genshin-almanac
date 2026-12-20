@@ -36,35 +36,6 @@ export function getPhaseStartDate(entry, phaseIndex, phaseNotes) {
 	return livePhaseStartDate(entry, phaseIndex);
 }
 
-/**
- * Lightweight stand-in for a full characterIndex build — counts how many
- * times `character` has appeared in banner[] phases up through
- * (versionIdx, phaseIdx) inclusive. Enough to know Release vs. Rerun N
- * without rendering the entire timeline. Never scans chronicled/lightrace
- * (both are reruns by definition, so they never affect a first-appearance
- * count).
- * @param {Array} data - versions.json
- * @param {number} versionIdx
- * @param {number} phaseIdx
- * @param {string} character
- * @returns {number}
- */
-export function countAppearancesThrough(data, versionIdx, phaseIdx, character) {
-	let count = 0;
-	for (let vi = 0; vi <= versionIdx; vi++) {
-		let phases = data[vi].banner;
-		let maxPi = vi === versionIdx ? phaseIdx : phases.length - 1;
-		for (let pi = 0; pi <= maxPi; pi++) {
-			let phase = phases[pi];
-			// Arrays only — "*" is a full roster, not a featured-name list,
-			// so it does not count as an appearance.
-			if ((Array.isArray(phase["5"]) && phase["5"].includes(character))
-				|| (Array.isArray(phase["4"]) && phase["4"].includes(character))) count++;
-		}
-	}
-	return count;
-}
-
 // Dev-only time travel for testing date/time-sensitive UI (phase math,
 // countdowns, live indicators) without touching the system clock. Reads
 // ?fakeDate=<ISO date or datetime, e.g. 2026-09-30T14:30:00> from the URL —
@@ -179,20 +150,18 @@ export function liveBannerState(data, nowMs) {
 }
 
 /**
- * Server Clocks next-update card. Newest versions.json row may be pre-staged
- * (still in the future) — that is a confirmed countdown, not +42 days.
+ * Server Clocks next-update card. The first recorded future launch is
+ * confirmed. Without a recorded future version, estimate from the live one.
  */
 export function nextVersionUpdate(data, nowMs) {
 	if (!data.length) return null;
-	let lastEntry = data[data.length - 1];
-	let prevEntry = data.length > 1 ? data[data.length - 2] : null;
-	let lastAnchor = versionLaunchInstant(lastEntry.date);
-	let isUpcoming = nowMs < lastAnchor;
-	let liveEntry = isUpcoming && prevEntry ? prevEntry : lastEntry;
-	let liveAnchorMs = versionLaunchInstant(liveEntry.date);
-	let targetMs = isUpcoming ? lastAnchor : liveAnchorMs + LIVE_WINDOW_DAYS * DAY_MS;
+	let liveEntry = findLastLaunchedEntry(data, nowMs);
+	let nextEntry = data.find(entry => versionLaunchInstant(entry.date) > nowMs) || null;
+	let isUpcoming = nextEntry !== null;
+	let liveAnchorMs = liveEntry ? versionLaunchInstant(liveEntry.date) : null;
+	let targetMs = isUpcoming ? versionLaunchInstant(nextEntry.date) : liveAnchorMs + LIVE_WINDOW_DAYS * DAY_MS;
 	return {
-		lastEntry,
+		nextEntry,
 		liveEntry,
 		isUpcoming,
 		isOverdue: !isUpcoming && nowMs > targetMs,

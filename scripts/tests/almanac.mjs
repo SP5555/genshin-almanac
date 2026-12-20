@@ -54,6 +54,26 @@ test("a staged version becomes live at maintenance time", () => {
 	assert.equal(liveBannerState(entries, maintenance).entry, second);
 });
 
+test("the next update is the first recorded launch after the preview date", () => {
+	const maintenance = cstDateToUtcInstant(versions[1].date).getTime();
+	const pending = nextVersionUpdate(versions, maintenance - 1);
+	assert.equal(pending.liveEntry, versions[0]);
+	assert.equal(pending.nextEntry, versions[1]);
+	assert.equal(pending.targetMs, maintenance);
+	const launched = nextVersionUpdate(versions, maintenance);
+	assert.equal(launched.nextEntry, versions[2]);
+	const prelaunch = nextVersionUpdate(versions, cstDateToUtcInstant(versions[0].date) - 1);
+	assert.equal(prelaunch.liveEntry, null);
+	assert.equal(prelaunch.liveAnchorMs, null);
+	assert.equal(prelaunch.nextEntry, versions[0]);
+});
+
+test("regular rerun counts include special Wishes recorded in earlier versions", () => {
+	const entry = history.byVersion.get("7.3")[0].four.find(appearance => appearance.name === "Layla");
+	assert.equal(entry.rerun, 5);
+	assert.ok(history.appearances.Layla.slice(0, entry.rerun).some(appearance => appearance.variant));
+});
+
 test("Asia and TW/HK/MO can share the next daily reset", () => {
 	const resets = serverResets(new Date("2026-12-12T18:00:00Z"));
 	assert.deepEqual(resets.filter(reset => reset.isNext).map(reset => reset.server.name), ["Asia", "TW, HK, MO"]);

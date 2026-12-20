@@ -13,9 +13,9 @@ local time.
 
 - **Almanac** — see the live banner spotlight, pick a historical date, or
   step between banners. Open the same phase in Timeline or date in Calendar.
-- **Timeline** — browse character banners by version, including releases,
+- **Timeline** — browse character banners and artifact set releases by version, including character releases,
   reruns, Chronicled Wishes, and Lightrace Wishes. Search for a character
-  to see their appearances on a shared year scale.
+  to see their appearances on a shared year scale, or search for an artifact set or piece.
 - **Calendar** — find version launches, character debuts, and birthdays
   in the year grid or month view. The month view becomes an agenda on
   phones. Open a date for its banner lineups and birthdays.
@@ -37,7 +37,7 @@ since it's served over `https://`.
 
 ## Working with the data
 
-Banner and character data live in [JSON files](data/). The site runs on
+Banner, character and artifact data live in [JSON files](data/). The site runs on
 plain HTML, CSS, and JavaScript with no build step.
 
 - `npm test` runs the regression tests for banner history, timing, and data validation.

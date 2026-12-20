@@ -219,8 +219,6 @@
 	transition: border-color 0.3s, box-shadow 0.3s;
 }
 
-.timeline-detail-panel .detail-panel-mobile-bar .detail-panel-close{grid-column: 3; justify-self: end;}
-
 .timeline-tools{
 	display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-top: 14px;
 }

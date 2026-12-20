@@ -322,7 +322,7 @@ function buildUpdateCard(data) {
 
 	function tick() {
 		let nowMs = previewNow().getTime();
-		let { lastEntry, liveEntry, isUpcoming, isOverdue, targetMs, liveAnchorMs } = nextVersionUpdate(data, nowMs);
+		let { nextEntry, liveEntry, isUpcoming, isOverdue, targetMs, liveAnchorMs } = nextVersionUpdate(data, nowMs);
 		let status = isUpcoming ? "Confirmed" : isOverdue ? "Overdue" : "Estimated";
 		if (targetMs !== previousTarget || status !== previousStatus) {
 			let target = new Date(targetMs);
@@ -335,8 +335,8 @@ function buildUpdateCard(data) {
 			});
 			targetZone.textContent = `Local · ${detectTimezoneLabel(target)}`;
 			prefix.hidden = !isOverdue;
-			start.textContent = liveAnchorMs < targetMs ? liveEntry.label || `Version ${liveEntry.version}` : "";
-			end.textContent = isUpcoming ? lastEntry.label || `Version ${lastEntry.version}` : "Next update";
+			start.textContent = liveEntry ? liveEntry.label || `Version ${liveEntry.version}` : "";
+			end.textContent = nextEntry ? nextEntry.label || `Version ${nextEntry.version}` : "Next update";
 			desc.textContent = isUpcoming ? "Maintenance starts simultaneously on all four servers."
 				: isOverdue ? "The estimated date has passed. The next launch date is pending."
 				: `Estimated from the last launch using the usual ${LIVE_WINDOW_DAYS}-day cycle.`;
@@ -344,8 +344,7 @@ function buildUpdateCard(data) {
 			previousStatus = status;
 		}
 		writeDuration(countdown, isOverdue ? nowMs - targetMs : targetMs - nowMs, { withDays: true, countUp: isOverdue });
-		let cycle = targetMs - liveAnchorMs;
-		let fraction = cycle > 0 ? Math.min(1, Math.max(0, (nowMs - liveAnchorMs) / cycle)) : 0;
+		let fraction = liveAnchorMs !== null && targetMs > liveAnchorMs ? Math.min(1, Math.max(0, (nowMs - liveAnchorMs) / (targetMs - liveAnchorMs))) : 0;
 		bar.style.transform = `scaleX(${fraction})`;
 	}
 

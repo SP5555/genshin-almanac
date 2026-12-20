@@ -35,12 +35,12 @@ Root `*.html` files are thin entry points. Page code lives in
 split by concern so an import states the dependency. `src/styles/base.css`
 holds only what two or more pages actually use.
 
-Timeline and Calendar derive their appearance lists from
+Landing, Timeline and Calendar derive their appearance lists from
 `src/shared/banner-history.js`. Keep the recorded counting order
 (regular phases, then Chronicled, then Lightrace) independent of display
 order. Calendar’s debut dots and birthday cutoff still use first regular
-appearances. The landing spotlight can select a historical phase without
-building the full appearance index.
+appearances. Landing's spotlight and archive trivia use the same
+appearance records to keep rerun numbering and debuts consistent.
 
 The header is rendered by `src/shared/chrome.js` from each page's
 `data-page` value, before banner data loads. `versions.json` is small; don't split it
@@ -55,10 +55,10 @@ per-version until it's an order of magnitude larger.
 - Separate physical HTML pages, not a JS router. Cross-document View
   Transitions (`@view-transition { navigation: auto }`) are why that still
   feels like one site.
-- Character banners only. No separate confirmed-next-version date field —
+- No separate confirmed-next-version date field —
   a stale override would rot the same way skipped patch updates do. If
-  the newest `versions.json` row is still in the future, Server Clocks counts
-  down to that date ("Confirmed"). Otherwise next-update is last launch
+  a `versions.json` row is still in the future, Server Clocks counts down
+  to the first future launch ("Confirmed"). Otherwise next-update is last launch
   + 42 days, then "Overdue".
 
 ## CSS/animation gotchas

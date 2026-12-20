@@ -8,7 +8,6 @@
 }
 .timeline-views a:hover, .timeline-views a[aria-current="page"]{background: #303950; color: var(--timeline-gold);}
 .timeline-views a:focus-visible, .artifact-card:focus-visible{outline: 2px solid var(--timeline-gold); outline-offset: 3px;}
-.timeline-tools .char-search[hidden]{display: none;}
 .timeline-tools .artifact-search .char-search-bar, .timeline-tools .artifact-search .char-search-bar:is(:hover, :focus-within){width: min(310px, calc(100vw - 40px));}
 .timeline-tools .artifact-search .char-search-results{width: min(360px, calc(100vw - 40px));}
 .artifact-search-icon{width: 36px; height: 36px; border-radius: 6px; background: #252d42;}
